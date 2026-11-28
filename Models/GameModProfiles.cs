@@ -24,6 +24,9 @@ internal sealed record ManagedInstall(Guid SubmissionUuid, Guid ReleaseUuid, str
     SubmissionType Type, string RelativePath, string Sha256, string Name, string Author, string Description,
     List<Guid> HardDependencies)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LocalizedMarkdown? LocalizedDescription { get; init; }
+
     internal InstalledModInfo ToModInfo() => new()
     {
         Id = SubmissionUuid.ToString(),
@@ -33,7 +36,9 @@ internal sealed record ManagedInstall(Guid SubmissionUuid, Guid ReleaseUuid, str
         Version = Version,
         Name = Name,
         Author = Author,
-        Description = Description,
+        Description = LocalizedDescription is { } localized
+            ? string.Join("\n\n", localized.Translations.Select(pair => $"--- lang:{pair.Key}\n{pair.Value}").Prepend(localized.Default))
+            : Description,
         Needs = HardDependencies.Select(uuid => uuid.ToString()).ToList()
     };
 }

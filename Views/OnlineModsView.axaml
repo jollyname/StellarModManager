@@ -316,7 +316,7 @@
                                                 </Border>
                                             </Grid>
                                             <TextBlock Classes="secondary" Text="{Binding Author}" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Classes="cardDescription" Text="{Binding Description, Converter={x:Static c:MarkdownText.Preview}}" Margin="0,3,0,2"
+                                            <TextBlock Classes="cardDescription" Text="{Binding DisplayDescription, Converter={x:Static c:MarkdownText.Preview}}" Margin="0,3,0,2"
                                                        TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2"/>
                                         </StackPanel>
                                     </Grid>

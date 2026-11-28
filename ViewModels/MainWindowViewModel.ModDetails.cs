@@ -71,7 +71,7 @@ public partial class MainWindowViewModel
     public partial InstalledModInfo? SelectedInstalledMod { get; set; }
 
     public ModInfo? DetailsMod => (ModInfo?)SelectedInstalledMod ?? SelectedMod;
-    public string? DetailsDescription => SelectedMod?.Description ?? DetailsMod?.Description;
+    public string? DetailsDescription => SelectedMod?.DisplayDescription ?? DetailsMod?.DisplayDescription;
 
     public bool HasSelection => DetailsMod != null;
 

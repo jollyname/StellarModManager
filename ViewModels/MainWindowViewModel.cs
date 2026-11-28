@@ -87,6 +87,12 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             foreach (var mod in OnlineMods)
                 mod.RefreshLocalizedText();
+            foreach (var installed in AvailableModUpdates)
+            {
+                if (installed.Online is { Changelog.Count: > 0 } online)
+                    _ = LoadUpdateNotesAsync(installed, online);
+            }
+            OnPropertyChanged(nameof(DetailsDescription));
             RefreshDependencyStatuses();
             OnPropertyChanged(nameof(BrowsePageStatus));
             OnPropertyChanged(nameof(LibraryShortcutText));

@@ -256,7 +256,7 @@
                                                         </Border>
                                                         <TextBlock Classes="secondary" Text="{Binding Installation.CompatibilityVersions}" TextWrapping="Wrap"/>
                                                         <Panel>
-                                                            <c:MarkdownText Source="{Binding Notes}"/>
+                                                            <c:MarkdownText Source="{Binding DisplayNotes}"/>
                                                             <TextBlock Classes="secondary" TextWrapping="Wrap"
                                                                        IsVisible="{Binding !HasNotes}"
                                                                        Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[NoReleaseNotes]}"/>

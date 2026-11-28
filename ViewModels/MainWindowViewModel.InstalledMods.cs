@@ -152,7 +152,7 @@ public partial class MainWindowViewModel
         installed.UpdateNotes = string.Join("\n\n", online.Changelog
             .Where(entry => entry.ReleaseId.CompareTo(installed.ReleaseUuid) > 0 ||
                 entry.ReleaseId == installed.ReleaseUuid && online.Release?.Uuid == installed.ReleaseUuid)
-            .Select(entry => $"{entry.Version}\n{entry.Notes}"));
+            .Select(entry => $"{entry.Version}\n{entry.DisplayNotes}"));
     }
 
     private void RefreshDependencyStatuses()

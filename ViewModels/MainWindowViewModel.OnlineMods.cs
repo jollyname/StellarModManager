@@ -234,7 +234,7 @@ public partial class MainWindowViewModel
         existing.Downloads = mod.Downloads;
         existing.SetRelease(mod.Release);
         existing.CurrentGameVersion = _currentGameVersion;
-        existing.Description = mod.Description;
+        existing.UpdateDescription(mod);
         var thumbnailChanged = existing.ThumbnailUrl != mod.ThumbnailUrl;
         if (releaseChanged || thumbnailChanged)
         {

@@ -21,10 +21,21 @@ public partial class OnlineModInfo : ModInfo
         OnPropertyChanged(nameof(InstallButtonText));
         OnPropertyChanged(nameof(PublishedText));
         OnPropertyChanged(nameof(DownloadsText));
+        OnPropertyChanged(nameof(DisplayDescription));
         foreach (var entry in Changelog)
+        {
+            entry.RefreshLocalizedText();
             entry.Installation?.RefreshLocalizedText();
+        }
         NotifyCompatibilityChanged();
         RebuildTags();
+    }
+
+    internal void UpdateDescription(OnlineModInfo source)
+    {
+        Description = source.Description;
+        foreach (var entry in Changelog)
+            entry.Installation?.UpdateDescription(source);
     }
 
     public SubmissionType Type { get; init; }
