@@ -129,7 +129,8 @@ public partial class MainWindowViewModel
             mod.IsInstalled = installed?.ReleaseUuid == releaseUuid &&
                 string.Equals(installed.Sha256, mod.Release!.Sha256, StringComparison.OrdinalIgnoreCase);
             var type = loc[mod.Type == SubmissionType.Plugin ? "DirectInstallPlugin" : "DirectInstallMod"];
-            DirectInstallReleaseSummary = loc.Format("DirectInstallReleaseSummary", type, mod.Version, mod.Author);
+            var version = mod.Release?.Prerelease == true ? $"{mod.Version} ({loc["Prerelease"]})" : mod.Version;
+            DirectInstallReleaseSummary = loc.Format("DirectInstallReleaseSummary", type, version, mod.Author);
             DirectInstallStatus = !mod.CanInstall ? loc["DirectInstallUnavailable"] :
                 mod.IsInstalled ? loc["DirectInstallAlreadyInstalled"] :
                 installed != null ? loc.Format("DirectInstallReplacesVersion", installed.Version) : null;

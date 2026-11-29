@@ -125,9 +125,7 @@ public partial class MainWindowViewModel
             installed.Online = OnlineMods.FirstOrDefault(m => SameId(m.Id, installed.Id));
             var online = installed.Online;
             var latest = online?.Release;
-            installed.IsUpdateAvailable = latest is { IsInstallable: true } &&
-                (latest.Uuid.CompareTo(installed.ReleaseUuid) > 0 ||
-                 latest.Uuid == installed.ReleaseUuid && !string.Equals(latest.Sha256, installed.Sha256, StringComparison.OrdinalIgnoreCase));
+            installed.IsUpdateAvailable = latest?.IsUpdateFor(installed) == true;
             installed.LatestVersion = installed.IsUpdateAvailable ? latest?.Version : null;
             installed.UpdateNotes = null;
             if (online != null && installed.IsUpdateAvailable)
@@ -149,9 +147,13 @@ public partial class MainWindowViewModel
     {
         await _repositoryService.LoadChangelogAsync(online);
         RefreshReleaseInstallStates(online);
+        if (!installed.IsUpdateAvailable || online.Release is not { } target || !target.IsUpdateFor(installed))
+            return;
+
         installed.UpdateNotes = string.Join("\n\n", online.Changelog
-            .Where(entry => entry.ReleaseId.CompareTo(installed.ReleaseUuid) > 0 ||
-                entry.ReleaseId == installed.ReleaseUuid && online.Release?.Uuid == installed.ReleaseUuid)
+            .Where(entry => !entry.Prerelease && entry.ReleaseId.CompareTo(target.Uuid) <= 0 &&
+                (entry.ReleaseId.CompareTo(installed.ReleaseUuid) > 0 ||
+                 entry.ReleaseId == installed.ReleaseUuid && target.Uuid == installed.ReleaseUuid))
             .Select(entry => $"{entry.Version}\n{entry.DisplayNotes}"));
     }
 
@@ -391,21 +393,27 @@ public partial class MainWindowViewModel
 
     private async Task UpdateInstalledMod(InstalledModInfo mod)
     {
-        var version = mod.LatestVersion;
-        if (!mod.IsUpdateAvailable || version == null)
+        if (!mod.IsUpdateAvailable)
             return;
 
         mod.IsUpdating = true;
         mod.UpdateProgress = 0;
         try
         {
-            if (await _repositoryService.GetSubmissionAsync(Guid.Parse(mod.Id)) is not { CanInstall: true } online)
+            if (await _repositoryService.GetSubmissionAsync(Guid.Parse(mod.Id)) is not { } online)
             {
                 ReportError("StatusNotInRepository");
                 return;
             }
 
             RegisterOnlineMod(online);
+            if (online.Release is not { } release || !release.IsUpdateFor(mod))
+            {
+                RefreshUpdateStatuses();
+                ReportSuccess("StatusNoStableUpdate", mod.Name);
+                return;
+            }
+
             var (dependencies, missing) = await _repositoryService.ResolveInstallAsync(online, InstalledMods);
             foreach (var dependency in dependencies)
                 RegisterOnlineMod(dependency);
@@ -417,7 +425,7 @@ public partial class MainWindowViewModel
 
             var progress = new Progress<double>(pct => mod.UpdateProgress = pct);
             await DeployModsAsync(dependencies.Cast<OnlineModInfo>().Append(online), progress);
-            ReportSuccess("StatusUpdated", mod.Name, version);
+            ReportSuccess("StatusUpdated", mod.Name, release.Version);
         }
         catch (ExternalModReplacementCancelledException) { }
         catch (Exception ex)

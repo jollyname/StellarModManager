@@ -8,13 +8,17 @@ on:
         required: true
       title:
         description: 'Release name (e.g. Convenience Update)'
+      api_url:
+        description: 'Stellar Mods API URL (e.g https://jollyname.dev)'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 env:
   VERSION: ${{ inputs.version }}
-  STELLARMODS_API_ORIGIN: ${{ vars.STELLARMODS_API_ORIGIN || 'https://localhost:3000' }}
+  STELLARMODS_API_ORIGIN: ${{ inputs.api_url }}
 
 jobs:
   windows:

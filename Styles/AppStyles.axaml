@@ -587,6 +587,17 @@
     <Style Selector="Expander.release /template/ ToggleButton#ExpanderHeader:pointerover /template/ Border#ToggleButtonBackground">
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceHoverBrush}"/>
     </Style>
+    <Style Selector="Border.prereleaseBadge">
+        <Setter Property="Background" Value="#F5C66E"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="8,2"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="Border.prereleaseBadge TextBlock">
+        <Setter Property="Foreground" Value="#231705"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
     <Style Selector="SelectableTextBlock.markdownParagraph, TextBlock.markdownMarker">
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextSecondaryBrush}"/>
     </Style>

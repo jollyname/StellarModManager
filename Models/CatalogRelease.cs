@@ -14,12 +14,18 @@ internal sealed record CatalogRelease(Guid Uuid, string Version, string Changelo
     ReleaseDependencies Dependencies)
 {
     public string? LatestTestedVersion { get; init; }
+    public bool Prerelease { get; init; }
 
     internal bool IsInstallable => Sha256 is { Length: 64 } && Sha256.All(Uri.IsHexDigit)
         && Uri.TryCreate(Source, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
         && url.Host == "github.com" && url.IsDefaultPort && url.UserInfo.Length == 0
         && url.Query.Length == 0 && url.Fragment.Length == 0
         && url.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+
+    internal bool IsUpdateFor(InstalledModInfo installed) =>
+        !Prerelease && IsInstallable &&
+        (Uuid.CompareTo(installed.ReleaseUuid) > 0 ||
+         Uuid == installed.ReleaseUuid && !string.Equals(Sha256, installed.Sha256, StringComparison.OrdinalIgnoreCase));
 }
 
 internal sealed record ReleaseDependencies(List<ReleaseDependency> Hard, List<ReleaseDependency> Soft);
@@ -53,7 +59,7 @@ internal sealed record Submission(Guid Uuid, string Type, SubmissionAuthor Autho
             PublishedAt = ReleaseTime,
             Downloads = UniqueDownloads
         };
-        result.SetRelease(LatestRelease);
+        result.SetRelease(LatestRelease is { Prerelease: false } ? LatestRelease : null);
         result.RebuildTags();
         return result;
     }

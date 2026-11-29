@@ -234,8 +234,13 @@
                                                           IsExpanded="{Binding IsNewest, Mode=OneWay}">
                                                     <Expander.Header>
                                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                                                            <TextBlock Text="{Binding Version}" VerticalAlignment="Center"
-                                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Version}"/>
+                                                            <StackPanel VerticalAlignment="Center" Spacing="4">
+                                                                <TextBlock Text="{Binding Version}" TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding Version}"/>
+                                                                <Border Classes="prereleaseBadge" IsVisible="{Binding Prerelease}">
+                                                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[Prerelease]}"/>
+                                                                </Border>
+                                                            </StackPanel>
                                                             <Border Grid.Column="1" Classes="depWarn" IsVisible="{Binding Installation.HasCompatibilityWarning, FallbackValue=False}"
                                                                     ToolTip.Tip="{Binding Installation.CompatibilityTooltip}" AutomationProperties.Name="{Binding Installation.CompatibilityWarning}">
                                                                 <TextBlock Text="!"/>

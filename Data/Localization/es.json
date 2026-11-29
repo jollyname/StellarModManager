@@ -90,6 +90,7 @@
   "DetectedGameInstalls": "Instalaciones detectadas",
   "ChooseGameFolderManually": "Seleccionar manualmente",
   "SelectFolder": "Seleccionar",
+  "Prerelease": "Versión preliminar",
   "Changelog": "Changelog",
 
   "SortRecentlyPublished": "Publicados recientemente",
@@ -136,6 +137,7 @@
   "StatusRemoved": "Se desinstaló {0}.",
   "StatusRemoveFailed": "Error al desinstalar: {0}",
   "StatusNotInRepository": "No se encontró este mod en el repositorio en línea.",
+  "StatusNoStableUpdate": "No hay una versión estable más reciente de {0}.",
   "StatusUpdated": "{0} actualizado a {1}.",
   "StatusUpdateFailed": "Error al actualizar: {0}",
   "AiFree": "Sin IA",

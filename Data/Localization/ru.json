@@ -90,6 +90,7 @@
   "DetectedGameInstalls": "Обнаруженные установки",
   "ChooseGameFolderManually": "Выбрать вручную",
   "SelectFolder": "Выбрать",
+  "Prerelease": "Предварительная версия",
   "Changelog": "Список изменений",
 
   "SortRecentlyPublished": "Недавно опубликованные",
@@ -136,6 +137,7 @@
   "StatusRemoved": "{0} удалён.",
   "StatusRemoveFailed": "Не удалось удалить: {0}",
   "StatusNotInRepository": "Этот мод не найден в онлайн-репозитории.",
+  "StatusNoStableUpdate": "Для {0} нет более новой стабильной версии.",
   "StatusUpdated": "{0} обновлён до {1}.",
   "StatusUpdateFailed": "Ошибка обновления: {0}",
   "AiFree": "Без ИИ",

@@ -14,6 +14,7 @@ public record ChangelogEntry(Guid ReleaseId, string Version, string Notes) : INo
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public bool IsNewest { get; init; }
+    public bool Prerelease { get; init; }
     public string DisplayNotes =>
         LocalizedMarkdown.Parse(Notes)?.Select(LocalizationService.Instance.CurrentLanguage) ?? Notes;
     public bool HasNotes => !string.IsNullOrWhiteSpace(DisplayNotes);

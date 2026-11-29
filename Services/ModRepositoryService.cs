@@ -244,10 +244,12 @@ public class ModRepositoryService
         try
         {
             var entries = new List<ChangelogEntry>();
+            CatalogRelease? latestStable = null;
             for (var page = 1; ; page++)
             {
                 var result = await ReadAsync<ReleasePage>($"/api/submissions/{mod.Id}/releases?page={page}&page_size={PageSize}");
-                entries.AddRange(result.Items.Select((release, index) =>
+                latestStable ??= result.Items.FirstOrDefault(release => !release.Prerelease);
+                entries.AddRange(result.Items.Select(release =>
                 {
                     var installation = new OnlineModInfo
                     {
@@ -257,7 +259,8 @@ public class ModRepositoryService
                     installation.SetRelease(release);
                     return new ChangelogEntry(release.Uuid, release.Version, release.Changelog)
                     {
-                        IsNewest = page == 1 && index == 0,
+                        IsNewest = release.Uuid == latestStable?.Uuid,
+                        Prerelease = release.Prerelease,
                         Installation = installation,
                         Dependencies = release.Dependencies.Hard
                             .Select(dependency => new ReleaseDependencyInfo(dependency.Uuid, dependency.Name, true))
@@ -277,9 +280,7 @@ public class ModRepositoryService
                         installation.CurrentGameVersion = mod.CurrentGameVersion;
                     mod.Changelog.Add(entry);
                 }
-                // Release history is freshly loaded when details reopen. Keep the
-                // submission warning in sync with author edits to its latest release.
-                mod.SetRelease(entries.FirstOrDefault()?.Installation?.Release);
+                mod.SetRelease(latestStable);
                 mod.IsChangelogLoading = false;
             }
         }
