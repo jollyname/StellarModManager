@@ -21,7 +21,7 @@
                    IsVisible="{Binding !LibraryMods.Count}"
                    Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[NoInstalledMods]}"/>
 
-        <ListBox Grid.Row="1" Classes="table" IsVisible="{Binding !IsCompactView}"
+        <ListBox Grid.Row="1" Classes="table modItems" IsVisible="{Binding !IsCompactView}"
                  Margin="0,4,0,0"
                  ItemsSource="{Binding LibraryMods}"
                  SelectedItem="{Binding LibrarySelection}">
@@ -31,7 +31,8 @@
                         <Border Classes="pill"/>
                         <Grid ColumnDefinitions="60,*,80,80" Margin="12,0">
                             <Border Classes="thumbnail" Width="48" Height="48" HorizontalAlignment="Left">
-                                <Image Source="{Binding Online.ThumbnailImage, FallbackValue={x:Null}}" Stretch="UniformToFill"/>
+                                <Image Source="{Binding Online.ListImage, FallbackValue={x:Null}}"
+                                       Stretch="{Binding Online.ListImageStretch, FallbackValue=UniformToFill}"/>
                             </Border>
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
@@ -52,9 +53,9 @@
                                     <TextBlock Classes="secondary" Text="{Binding Author}" MaxWidth="160" Margin="0,0,8,0"
                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
 
-                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Online.ModTags}"
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Online._Tags}"
                                                   Height="20" ClipToBounds="True" VerticalAlignment="Center"
-                                                  IsVisible="{Binding Online.ModTags.Count}">
+                                                  IsVisible="{Binding Online._Tags.Count}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel ItemHeight="20"/>
@@ -87,7 +88,7 @@
             </ListBox.ItemTemplate>
         </ListBox>
         <!-- Compact view: card grid -->
-        <ListBox Grid.Row="1" Classes="cards" Margin="0,4,0,0"
+        <ListBox Grid.Row="1" Classes="cards modItems" Margin="0,4,0,0"
                  IsVisible="{Binding IsCompactView}"
                  ItemsSource="{Binding LibraryMods}"
                  SelectedItem="{Binding LibrarySelection}">
@@ -107,24 +108,31 @@
                         </c:AspectRatio>
 
                         <StackPanel Grid.Row="1" Margin="12,10,12,12" Spacing="2">
-                            <Grid ColumnDefinitions="*,Auto,Auto">
-                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="{DynamicResource Theme.TextPrimaryBrush}"/>
-                                <Border Grid.Column="1" Margin="6,0,0,0" Classes="tag"
-                                        IsVisible="{Binding IsExternal}" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[ExternalMod]}"/>
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="gridModIcon" IsVisible="{Binding Online.IconImage, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+                                    <Image Source="{Binding Online.IconImage, FallbackValue={x:Null}}" Stretch="Uniform"/>
                                 </Border>
-                                <Border Grid.Column="2" Margin="6,0,0,0" Classes="depWarn"
-                                        IsVisible="{Binding HasDependencyWarning}"
-                                        ToolTip.Tip="{Binding DependencyWarning}">
-                                    <TextBlock Text="!"/>
-                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource Theme.TextPrimaryBrush}"/>
+                                        <Border Grid.Column="1" Margin="6,0,0,0" Classes="tag"
+                                                IsVisible="{Binding IsExternal}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[ExternalMod]}"/>
+                                        </Border>
+                                        <Border Grid.Column="2" Margin="6,0,0,0" Classes="depWarn"
+                                                IsVisible="{Binding HasDependencyWarning}"
+                                                ToolTip.Tip="{Binding DependencyWarning}">
+                                            <TextBlock Text="!"/>
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Classes="secondary" Text="{Binding Author}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
                             </Grid>
-                            <TextBlock Classes="secondary" Text="{Binding Author}" TextTrimming="CharacterEllipsis"/>
 
-                            <ItemsControl ItemsSource="{Binding Online.ModTags}" Margin="0,6,0,0"
-                                          IsVisible="{Binding Online.ModTags.Count}">
+                            <ItemsControl ItemsSource="{Binding Online._Tags}" Margin="0,6,0,0"
+                                          IsVisible="{Binding Online._Tags.Count}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>

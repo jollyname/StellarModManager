@@ -10,28 +10,29 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace StellarModManager.ViewModels;
 
-// :)
-
 public partial class MainWindowViewModel
 {
-    private sealed record ProfileFile(string Name, List<string> DeployedModIds);
+    private static readonly FilePickerFileType PackFileType = new("Stellar Profile Pack")
+    {
+        Patterns = ["*" + ProfilePack.Extension]
+    };
 
-    private readonly ModPackageCache _packages = new(AppContext.BaseDirectory);
     private ModProfileStore? _profileStore;
     private ModProfile? _profilePendingDeletion;
+    private TaskCompletionSource<bool>? _profileImportConfirmation;
 
     public ObservableCollection<ModProfile> ModProfiles { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActiveProfileName))]
+    [NotifyPropertyChangedFor(nameof(ActiveProfileName), nameof(LibraryShortcutText))]
     public partial ModProfile? ActiveProfile { get; set; }
 
     public string ActiveProfileName => ActiveProfile?.Name ?? "Profile";
+    public string LibraryShortcutText => LocalizationService.Instance.Format("ProfileLibraryCount", ActiveProfileName, LibraryMods.Count);
 
     [ObservableProperty]
     public partial bool IsProfilesDropdownOpen { get; set; }
@@ -40,14 +41,20 @@ public partial class MainWindowViewModel
     public partial string NewProfileName { get; set; } = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AreModActionsBlocked))]
     public partial bool IsModOperationInProgress { get; set; }
 
+    [ObservableProperty]
+    public partial bool IsConfirmProfileImportOpen { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<InstalledModInfo> ProfileImportExternalMods { get; set; } = [];
 
     private void OpenGameProfiles(string gamePath, string? legacyGamePath)
     {
         try
         {
-            var store = new ModProfileStore(AppContext.BaseDirectory, gamePath, _packages);
+            var store = new ModProfileStore(AppContext.BaseDirectory, gamePath, AppPaths.ProfilesRoot);
             var state = store.Open(legacyGamePath);
             _profileStore = store;
             ShowProfileState(state);
@@ -61,6 +68,8 @@ public partial class MainWindowViewModel
 
     private void ClearGameProfiles()
     {
+        IsProfilesDropdownOpen = false;
+        CloseModDetails();
         _profileStore = null;
         ActiveProfile = null;
         ModProfiles.Clear();
@@ -98,56 +107,13 @@ public partial class MainWindowViewModel
         return true;
     }
 
-    private async Task<(List<string> Ids, List<string> Unavailable)> EnsureProfilePackagesAsync(IEnumerable<string> requested, bool followNeeds)
-    {
-        var ids = new List<string>();
-        var unavailable = new List<string>();
-        var queue = new Queue<string>(requested);
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        // We NEED the mod list
-        if (OnlineMods.Count == 0)
-            await RefreshMods();
-
-        while (queue.TryDequeue(out var id))
-        {
-            if (!seen.Add(id))
-                continue;
-            ids.Add(id);
-
-            var package = _packages.Find(id);
-            if (package == null)
-            {
-                var online = OnlineMods.FirstOrDefault(m => SameId(m.Id, id));
-                if (online == null)
-                {
-                    unavailable.Add(id);
-                    continue;
-                }
-                package = await GetInstallPackage(online);
-            }
-
-            // What this mod needs has to be in the profile too
-            if (followNeeds)
-            {
-                foreach (var need in package.Mod.Needs ?? [])
-                {
-                    if (!string.IsNullOrWhiteSpace(need))
-                        queue.Enqueue(need.Trim());
-                }
-            }
-        }
-
-        // We return unavailable to tell users which mods couldn't be installed
-        return (ids, unavailable);
-    }
-
     [RelayCommand]
     private void ToggleProfilesDropdown() => IsProfilesDropdownOpen = !IsProfilesDropdownOpen;
 
     [RelayCommand]
     private Task SwitchProfile(ModProfile? profile)
     {
+        IsProfilesDropdownOpen = false;
         if (profile == null || profile.Id == ActiveProfile?.Id)
             return Task.CompletedTask;
         return ApplyProfileSwitch(profile.Id);
@@ -165,6 +131,7 @@ public partial class MainWindowViewModel
             return;
         }
 
+        IsProfilesDropdownOpen = false;
         if (await ApplyProfileSwitch(Guid.Empty, clone: new ModProfile { Name = name }))
             NewProfileName = "";
     }
@@ -178,6 +145,7 @@ public partial class MainWindowViewModel
 
         if (profile.Id == ActiveProfile?.Id || profile.SnapshotId.HasValue)
         {
+            IsProfilesDropdownOpen = false;
             _profilePendingDeletion = profile;
             ShowRemoveConfirmation("ProfileDeleteTitle", "ProfileDelete", "ProfileDeleteMessage", profile.Name);
             return;
@@ -210,19 +178,50 @@ public partial class MainWindowViewModel
             var store = _profileStore!;
             var active = ActiveProfile!.Id;
             var gamePath = GamePath;
+            var pending = ModProfiles.FirstOrDefault(profile => profile.Id == target)?.PendingSubmissionIds.ToArray() ?? [];
+            using var installer = new ModInstallerService();
+            var staged = new List<StagedMod>();
+            if (pending.Length > 0)
+            {
+                var missing = new List<string>();
+                var wanted = new Dictionary<string, OnlineModInfo>();
+                foreach (var id in pending)
+                {
+                    var root = await _repositoryService.GetSubmissionAsync(id);
+                    if (root is not { CanInstall: true })
+                    {
+                        missing.Add(id.ToString());
+                        continue;
+                    }
+                    RegisterOnlineMod(root);
+                    var (dependencies, unavailable) = await _repositoryService.ResolveInstallAsync(root, []);
+                    missing.AddRange(unavailable);
+                    foreach (var online in dependencies.Append(root))
+                    {
+                        RegisterOnlineMod(online);
+                        wanted.TryAdd(online.Id, online);
+                    }
+                }
 
-            var (state, missing) = await Task.Run(() => store.Switch(active, target, clone, deleteActive, CheckGameStopped));
+                if (missing.Count > 0)
+                {
+                    ReportError("StatusProfileMissingPackages", string.Join(", ", missing.Distinct()
+                        .Select(DisplayNameFor)));
+                    return false;
+                }
+                foreach (var mod in wanted.Values)
+                    staged.Add(await installer.StageAsync(ModInstallerService.Describe(mod), _repositoryService, null));
+            }
+            var state = await Task.Run(() => store.Switch(active, target, clone, deleteActive, staged, pending, CheckGameStopped));
             ShowProfileState(state);
-            if (missing.Count > 0)
-                ReportError("StatusProfileMissingPackages", string.Join(", ", missing));
-            else
-                ReportSuccess("StatusProfileSwitched", ActiveProfileName);
+            ReportSuccess("StatusProfileSwitched", ActiveProfileName);
             return true;
 
             void CheckGameStopped()
             {
-                var executable = new FileInfo(Path.Combine(gamePath, GameLocatorService.ExecutableName));
-                using var running = executable.Exists ? GameLaunchService.DetectExisting(executable) : null;
+                var executable = GameLocatorService.FindExecutable(gamePath)
+                    ?? throw new InvalidOperationException(LocalizationService.Instance["StatusGameNotFound"]);
+                using var running = GameLaunchService.DetectExisting(executable);
                 if (running != null)
                     throw new InvalidOperationException(LocalizationService.Instance["StatusProfileGameRunning"]);
             }
@@ -302,26 +301,37 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private async Task ExportProfile()
     {
-        if (ActiveProfile == null || GetMainWindow() is not Window window || !TryBeginModOperation())
+        if (ActiveProfile is not { } profile || GetMainWindow() is not Window window || !TryBeginModOperation())
             return;
 
+        IsProfilesDropdownOpen = false;
         try
         {
-            var profile = new ProfileFile(ActiveProfileName, InstalledMods.Select(m => m.Id).ToList());
-            var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            var store = _profileStore!;
+            using var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = LocalizationService.Instance["ProfileExport"],
-                SuggestedFileName = profile.Name,
-                DefaultExtension = "json",
-                FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }]
+                SuggestedFileName = profile.Name + ProfilePack.Extension,
+                DefaultExtension = ProfilePack.Extension[1..],
+                FileTypeChoices = [PackFileType],
+                ShowOverwritePrompt = true
             });
 
             if (file == null)
                 return;
+            RequirePackExtension(file.Name);
+
+            var temporary = Path.Combine(Path.GetTempPath(), $"stellar-pack-{Guid.NewGuid():N}.sdpack");
+            await using var archive = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite,
+                FileShare.None, 4096, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+            await Task.Run(() => store.ExportPack(profile.Id, archive));
+            archive.Position = 0;
+
             await using var stream = await file.OpenWriteAsync();
             if (stream.CanSeek)
                 stream.SetLength(0);
-            await JsonSerializer.SerializeAsync(stream, profile, new JsonSerializerOptions { WriteIndented = true });
+            await archive.CopyToAsync(stream);
+            await stream.FlushAsync();
             ReportSuccess("StatusProfileExported", profile.Name);
         }
         catch (Exception ex)
@@ -340,53 +350,65 @@ public partial class MainWindowViewModel
         if (GetMainWindow() is not Window window || !TryBeginModOperation())
             return;
 
+        DirectoryInfo? workspace = null;
+        IsProfilesDropdownOpen = false;
         try
         {
+            var store = _profileStore!;
+            var active = ActiveProfile!.Id;
             var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
                 Title = LocalizationService.Instance["ProfileImport"],
                 AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }]
+                FileTypeFilter = [PackFileType]
             });
 
             if (files.Count == 0)
                 return;
 
-            await using var stream = await files[0].OpenReadAsync();
-            var imported = await JsonSerializer.DeserializeAsync<ProfileFile>(stream);
-            if (string.IsNullOrWhiteSpace(imported?.Name))
-                throw new InvalidDataException(LocalizationService.Instance["StatusProfileInvalid"]);
+            using var file = files[0];
+            RequirePackExtension(file.Name);
+            workspace = Directory.CreateTempSubdirectory("stellar-pack-");
+            var workspacePath = workspace.FullName;
+            var externalRoot = Path.Combine(workspacePath, "external");
+            ImportedProfilePack pack;
+            await using (var stream = await file.OpenReadAsync())
+                pack = await Task.Run(() => ProfilePack.Read(stream, workspacePath, externalRoot));
 
-            var profileName = imported.Name.Trim();
-
-            // Find the requested mods
-            var requested = (imported.DeployedModIds ?? [])
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .Select(id => id.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-
-            // Make sure there aren't over a hundred, otherwise it'll count as an invalid profile
-            if (requested.Count > 100)
-                throw new InvalidDataException(LocalizationService.Instance["StatusProfileInvalid"]);
-
-            // Download what isn't cached yet, plus whatever those mods need
-            var (ids, unavailable) = await EnsureProfilePackagesAsync(requested, followNeeds: true);
-
-            var profile = new ModProfile { Name = profileName, DeployedModIds = ids };
-            var store = _profileStore!;
-            var active = ActiveProfile!.Id;
-            var state = await Task.Run(() => store.Edit(active, current =>
+            if (ModProfiles.Any(profile => profile.Name == pack.Name))
             {
-                EnsureUniqueProfileName(current, profile.Name);
-                current.Profiles.Add(profile);
-            }));
-            ShowProfileState(state);
+                ReportError("StatusProfileNameTaken");
+                return;
+            }
 
-            // Tell the user about mods that aren't on installed, or on SM
-            if (unavailable.Count > 0)
-                ReportError("StatusProfileImportedMissing", profileName, string.Join(", ", unavailable));
-            else
-                ReportSuccess("StatusProfileImported", profileName);
+            if (pack.ExternalMods.Count > 0 && !await ConfirmExternalModsAsync(pack.ExternalMods))
+                return;
+
+            var installs = new List<ManagedInstall>();
+            var missing = new List<string>();
+            foreach (var release in pack.ManagedReleases)
+            {
+                var online = await _repositoryService.GetReleaseAsync(release.SubmissionUuid, release.ReleaseUuid, default);
+                if (online is { CanInstall: true })
+                    installs.Add(ModInstallerService.Describe(online));
+                else
+                    missing.Add(release.Code);
+            }
+
+            if (missing.Count > 0)
+            {
+                ReportError("StatusProfileImportMissingReleases", string.Join(", ", missing));
+                return;
+            }
+
+            using var installer = new ModInstallerService();
+            var staged = new List<StagedMod>();
+            foreach (var install in installs)
+                staged.Add(await installer.StageAsync(install, _repositoryService, null));
+
+            var state = await Task.Run(() => store.ImportPack(active, pack, externalRoot, staged));
+            ShowProfileState(state);
+            ReportSuccess("StatusProfileImported", pack.Name);
         }
         catch (Exception ex)
         {
@@ -394,7 +416,39 @@ public partial class MainWindowViewModel
         }
         finally
         {
+            if (workspace != null)
+                ProfileFiles.TryDeleteDirectory(workspace.FullName);
             IsModOperationInProgress = false;
         }
     }
+
+    private static void RequirePackExtension(string fileName)
+    {
+        if (!fileName.EndsWith(ProfilePack.Extension, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(LocalizationService.Instance["StatusProfilePackExtension"]);
+    }
+
+    private async Task<bool> ConfirmExternalModsAsync(IReadOnlyList<InstalledModInfo> mods)
+    {
+        var confirmation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _profileImportConfirmation = confirmation;
+        ProfileImportExternalMods = mods;
+        IsConfirmProfileImportOpen = true;
+        try
+        {
+            return await confirmation.Task;
+        }
+        finally
+        {
+            IsConfirmProfileImportOpen = false;
+            ProfileImportExternalMods = [];
+            _profileImportConfirmation = null;
+        }
+    }
+
+    [RelayCommand]
+    private void ConfirmProfileImport() => _profileImportConfirmation?.TrySetResult(true);
+
+    [RelayCommand]
+    private void CancelProfileImport() => _profileImportConfirmation?.TrySetResult(false);
 }

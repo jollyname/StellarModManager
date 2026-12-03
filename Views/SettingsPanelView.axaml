@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:StellarModManager.Views"
              xmlns:vm="using:StellarModManager.ViewModels"
              xmlns:loc="using:StellarModManager.Services"
              x:Class="StellarModManager.Views.SettingsPanelView"
@@ -21,6 +22,8 @@
                             Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[ChangeGameFolder]}"/>
                 </Grid>
             </Border>
+
+            <views:SteamLaunchOptionsView/>
 
             <!-- Languages -->
             <Border Classes="card">
@@ -60,6 +63,8 @@
                               IsChecked="{Binding AutoCheckForModUpdates}"/>
                     <CheckBox Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[AutoCheckAppUpdatesLabel]}"
                               IsChecked="{Binding AutoCheckForAppUpdates}"/>
+                    <CheckBox Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[HideMelonLoaderConsoleLabel]}"
+                              IsChecked="{Binding HideMelonLoaderConsole}"/>
                 </StackPanel>
             </Border>
 

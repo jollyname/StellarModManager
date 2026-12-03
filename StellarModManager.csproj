@@ -2,18 +2,25 @@
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
-		<OutputType Condition="'$(Configuration)' == 'Release'">WinExe</OutputType>
-		<TargetFramework>net8.0</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
         <LangVersion>Preview</LangVersion>
 		<Nullable>enable</Nullable>
-		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-		<ApplicationIcon>Assets\icon.ico</ApplicationIcon>
 		<Version>2.5.0</Version>
+		<DefaultItemExcludes>$(DefaultItemExcludes);StellarModManager.Tests/**</DefaultItemExcludes>
+		<StellarModsApiOrigin Condition="'$(StellarModsApiOrigin)' == ''">https://localhost:3000</StellarModsApiOrigin>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-')) Or ('$(RuntimeIdentifier)' == '' And '$(OS)' == 'Windows_NT')">
+		<OutputType Condition="'$(Configuration)' == 'Release'">WinExe</OutputType>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<ApplicationIcon>Assets\icon.ico</ApplicationIcon>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
+		<AssemblyMetadata Include="StellarModsApiOrigin" Value="$(StellarModsApiOrigin)" />
+		<AssemblyMetadata Include="AppUpdateRepository" Value="$(AppUpdateRepository)" Condition="'$(AppUpdateRepository)' != ''" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -42,10 +49,13 @@
 		</PackageReference>
 
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.1" />
+		<PackageReference Include="Markdig" Version="1.6.0" />
 
 		<PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.17" />
 
 		<PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+		<PackageReference Include="Tomlyn" Version="2.10.1" />
 	</ItemGroup>
 
 </Project>
