@@ -24,7 +24,7 @@ public class SettingsService
 
     public void SaveAppSettings(AppSettings settings)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.AppSettingsPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.GameProfilePath)!);
         string json = JsonSerializer.Serialize(settings);
         File.WriteAllText(AppPaths.AppSettingsPath, json);
     }
