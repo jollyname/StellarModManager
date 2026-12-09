@@ -116,8 +116,7 @@ internal sealed class ModProfileStore
         ProfilePack.Write(destination, profile.Name, _gamePath, state.InstalledMods);
     }
 
-    internal GameModProfiles ImportPack(Guid expectedProfile, ImportedProfilePack pack, string externalRoot,
-        IReadOnlyList<StagedMod> managed)
+    internal GameModProfiles ImportPack(Guid expectedProfile, ImportedProfilePack pack, string externalRoot, IReadOnlyList<StagedMod> managed)
     {
         using var fileLock = Lock();
         var state = Load(expectedProfile);
