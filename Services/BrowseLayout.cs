@@ -30,10 +30,8 @@ public static class BrowseLayout
         var maximumImageHeight = naturalImageHeight * 1.08;
         const double minimumMetadataHeight = 150;
         const double maximumMetadataHeight = 178;
-        var minimumCardHeight = Math.Ceiling(
-            (minimumImageHeight + minimumMetadataHeight + CardMarginAndBorder) * renderScaling) / renderScaling;
-        var maximumCardHeight = Math.Floor(
-            (maximumImageHeight + maximumMetadataHeight + CardMarginAndBorder) * renderScaling) / renderScaling;
+        var minimumCardHeight = Math.Ceiling((minimumImageHeight + minimumMetadataHeight + CardMarginAndBorder) * renderScaling) / renderScaling;
+        var maximumCardHeight = Math.Floor((maximumImageHeight + maximumMetadataHeight + CardMarginAndBorder) * renderScaling) / renderScaling;
         var rows = Math.Max(1, (int)Math.Floor(Math.Max(0, height) / minimumCardHeight));
         var availableRowHeight = Math.Floor(Math.Max(0, height) / rows * renderScaling) / renderScaling;
         var cardHeight = Math.Clamp(availableRowHeight, minimumCardHeight, maximumCardHeight);
