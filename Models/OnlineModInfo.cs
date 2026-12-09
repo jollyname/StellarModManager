@@ -137,7 +137,7 @@ public partial class OnlineModInfo : ModInfo
         { "self-written", "ai-assisted", "mostly-generated", "active", "inactive" };
 
     [JsonIgnore]
-    public List<ModTag> _Tags { get; private set; } = []; // TODO: please rename sensibly
+    public List<ModTag> ModTags { get; private set; } = [];
 
     public string TagSummary => string.Join(", ", _Tags.Select(tag => tag.Text));
 
@@ -171,7 +171,7 @@ public partial class OnlineModInfo : ModInfo
             .Take(6)
             .Select(tag => new ModTag(tag)));
 
-        _Tags = list;
+        ModTags = list;
         OnPropertyChanged(nameof(_Tags));
         OnPropertyChanged(nameof(TagSummary));
     }
