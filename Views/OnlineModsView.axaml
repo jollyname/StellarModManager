@@ -233,9 +233,9 @@
                                         <TextBlock Classes="secondary" Text="{Binding Author}" MaxWidth="160" Margin="0,0,8,0"
                                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
 
-                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding _Tags}"
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding ModTags}"
                                                       Height="20" ClipToBounds="True" VerticalAlignment="Center"
-                                                      IsVisible="{Binding _Tags.Count}">
+                                                      IsVisible="{Binding ModTags.Count}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <WrapPanel ItemHeight="20"/>
@@ -320,7 +320,7 @@
                                                        TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2"/>
                                         </StackPanel>
                                     </Grid>
-                                    <ItemsControl ItemsSource="{Binding _Tags}" Height="20" ClipToBounds="True"
+                                    <ItemsControl ItemsSource="{Binding ModTags}" Height="20" ClipToBounds="True"
                                                   ToolTip.Tip="{Binding TagSummary}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
