@@ -14,21 +14,21 @@ public class GridWrapPanel : Panel, INavigableContainer
 
 
     public static readonly StyledProperty<double> ItemSpacingProperty =
-        AvaloniaProperty.Register<WrapPanel, double>(nameof(ItemSpacing));
+        AvaloniaProperty.Register<GridWrapPanel, double>(nameof(ItemSpacing));
 
     public static readonly StyledProperty<double> LineSpacingProperty =
-        AvaloniaProperty.Register<WrapPanel, double>(nameof(LineSpacing));
+        AvaloniaProperty.Register<GridWrapPanel, double>(nameof(LineSpacing));
 
     public static readonly StyledProperty<double> ItemWidthProperty =
-        AvaloniaProperty.Register<WrapPanel, double>(nameof(ItemWidth), double.NaN);
+        AvaloniaProperty.Register<GridWrapPanel, double>(nameof(ItemWidth), double.NaN);
 
     public static readonly StyledProperty<double> ItemHeightProperty =
-        AvaloniaProperty.Register<WrapPanel, double>(nameof(ItemHeight), double.NaN);
+        AvaloniaProperty.Register<GridWrapPanel, double>(nameof(ItemHeight), double.NaN);
 
 
     static GridWrapPanel()
     {
-        AffectsMeasure<WrapPanel>(ItemSpacingProperty, LineSpacingProperty, ItemWidthProperty, ItemHeightProperty);
+        AffectsMeasure<GridWrapPanel>(ItemSpacingProperty, LineSpacingProperty, ItemWidthProperty, ItemHeightProperty);
     }
 
 
@@ -61,6 +61,7 @@ public class GridWrapPanel : Panel, INavigableContainer
     {
         bool horiz = Orientation == Orientation.Horizontal;
         int index = from is not null ? Children.IndexOf((Control)from) : -1;
+        var columns = ItemWidth > 0 ? Math.Max(1, (int)Math.Floor(Bounds.Width / ItemWidth)) : 1;
 
         switch (direction)
         {
@@ -83,10 +84,10 @@ public class GridWrapPanel : Panel, INavigableContainer
                 index = horiz ? index + 1 : -1;
                 break;
             case NavigationDirection.Up:
-                index = horiz ? -1 : index - 1;
+                index -= columns;
                 break;
             case NavigationDirection.Down:
-                index = horiz ? -1 : index + 1;
+                index += columns;
                 break;
         }
 
@@ -155,7 +156,9 @@ public class GridWrapPanel : Panel, INavigableContainer
                 curLineSize.U += ItemSpacing;
             }
             curLineSize.U += itemU;
-            curLineSize.V = Math.Max(curLineSize.V, Math.Min(childConstraint.V, childDesiredSize.V));
+            curLineSize.V = double.IsNaN(ItemHeight)
+                ? Math.Max(curLineSize.V, childDesiredSize.V)
+                : ItemHeight;
 
             curLinePrevWasVisible = true;
         }
@@ -219,7 +222,9 @@ public class GridWrapPanel : Panel, INavigableContainer
                 curLineSize.U += ItemSpacing;
             }
             curLineSize.U += itemU;
-            curLineSize.V = Math.Max(curLineSize.V, Math.Min(childConstraint.V, childDesiredSize.V));
+            curLineSize.V = double.IsNaN(ItemHeight)
+                ? Math.Max(curLineSize.V, childDesiredSize.V)
+                : ItemHeight;
 
             curLinePrevWasVisible = true;
         }

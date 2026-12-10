@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using StellarModManager.Models;
 
@@ -11,22 +13,40 @@ namespace StellarModManager.Services;
 
 public class AppUpdatingService
 {
-    private const string RepoApi = "https://api.github.com/repos/jollyname/StellarModManager/releases/latest";
+    private const string RepoApi = "https://api.github.com/repos";
+    private const string DefaultUpdateRepository = "jollyname/StellarModManager";
 
     public async Task<UpdateInfo?> CheckAsync()
     {
         using var client = new HttpClient();
         client.DefaultRequestHeaders.UserAgent.ParseAdd("StellarModManager");
 
-        var release = await client.GetFromJsonAsync<GitHubRelease>(RepoApi);
+        var assembly = typeof(AppUpdatingService).Assembly;
+        var repository = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "AppUpdateRepository")?.Value ?? DefaultUpdateRepository;
+        var release = await client.GetFromJsonAsync<GitHubRelease>($"{RepoApi}/{repository}/releases/latest");
         if (release is null) return null;
 
         var latest = Version.Parse(release.tag_name.TrimStart('v'));
-        var current = Assembly.GetExecutingAssembly().GetName().Version!;
+        var current = assembly.GetName().Version!;
 
         if (latest <= current) return null;
 
-        return new UpdateInfo(latest, release.assets, release.body, release.html_url);
+        var update = new UpdateInfo(latest, release.assets, release.body, release.html_url);
+        return OperatingSystem.IsMacOS() && FindPlatformDownload(update) is null ? null : update;
+    }
+
+    internal static Uri? FindPlatformDownload(UpdateInfo update)
+    {
+        const string suffix = "_osx-arm64.zip";
+        if (!OperatingSystem.IsMacOS() || RuntimeInformation.ProcessArchitecture != Architecture.Arm64)
+            return null;
+
+        var asset = update.Assets.FirstOrDefault(asset =>
+            asset.name.StartsWith("StellarModManager_", StringComparison.Ordinal) &&
+            asset.name.EndsWith(suffix, StringComparison.Ordinal));
+        return Uri.TryCreate(asset?.browser_download_url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            ? uri : null;
     }
 
     public async Task DownloadAndInstallUpdateAsync(UpdateInfo update, IProgress<double> progress)
@@ -85,6 +105,6 @@ public class AppUpdatingService
     //check if the app is installed or portable
     public static bool IsInstalled()
     {
-        return File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
+        return OperatingSystem.IsWindows() && File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
     }
 }

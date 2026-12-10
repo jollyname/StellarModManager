@@ -1,6 +1,7 @@
 ﻿using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StellarModManager.Models;
 using StellarModManager.Services;
 using System;
 
@@ -26,20 +27,50 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private readonly SettingsService _settingsService = new();
 
-    public MainWindowViewModel()
+    internal MainWindowViewModel(ModRepositoryService repository)
+    {
+        _repositoryService = repository;
+        BrowseCategories =
+        [
+            new("part", "BrowseCategoryPart", ReloadBrowseResults),
+            new("logistics", "BrowseCategoryLogistics", ReloadBrowseResults),
+            new("power", "BrowseCategoryPower", ReloadBrowseResults),
+            new("propulsion", "BrowseCategoryPropulsion", ReloadBrowseResults),
+            new("utility", "BrowseCategoryUtility", ReloadBrowseResults),
+            new("environment", "BrowseCategoryEnvironment", ReloadBrowseResults),
+            new("library", "NavLibrary", ReloadBrowseResults),
+            new("optimization", "BrowseCategoryOptimization", ReloadBrowseResults)
+        ];
+        LibraryMods.CollectionChanged += (_, _) => OnPropertyChanged(nameof(LibraryShortcutText));
+        PropertyChanged += (_, change) =>
+        {
+            if (_pendingReleaseLink.HasValue && change.PropertyName is
+                nameof(SetupRequired) or nameof(AreModActionsBlocked) or nameof(IsUpdatePanelOpen) or
+                nameof(IsDirectInstallOpen) or nameof(ActiveProfile))
+            {
+                Dispatcher.UIThread.Post(ShowPendingInstallLink);
+            }
+        };
+    }
+
+    public MainWindowViewModel() : this(new ModRepositoryService())
     {
         LoadAvailableThemes();
         LoadAvailableLanguages();
 
         var appSettings = _settingsService.LoadAppSettings();
+        _loadingSettings = true;
         SelectedTheme = appSettings.Theme;
         SelectedLanguage = appSettings.Language;
         ConfirmBeforeRemove = appSettings.ConfirmBeforeRemove;
         AutoDeployDependencies = appSettings.AutoDeployDependencies;
         AutoCheckForModUpdates = appSettings.AutoCheckForModUpdates;
         AutoCheckForAppUpdates = appSettings.AutoCheckForAppUpdates;
-        SortIndex = appSettings.ModSort;
+        HideMelonLoaderConsole = appSettings.HideMelonLoaderConsole;
+        SortIndex = appSettings.CatalogSort ?? (appSettings.ModSort == 2 ? 1 : 0);
+        BrowseType = appSettings.CatalogType == "plugin" ? SubmissionType.Plugin : SubmissionType.Mod;
         IsCompactView = appSettings.CompactModList;
+        _loadingSettings = false;
 
         _themeService.ApplyTheme(_themeService.LoadTheme(SelectedTheme));
 
@@ -52,32 +83,35 @@ public partial class MainWindowViewModel : ViewModelBase
         _statusTimer.Tick += (_, _) => DismissStatus();
 
         // Rebuild the dependency tooltips when the language changes
-        LocalizationService.Instance.LanguageChanged += (_, _) => RefreshDependencyStatuses();
+        LocalizationService.Instance.LanguageChanged += (_, _) =>
+        {
+            foreach (var mod in OnlineMods)
+                mod.RefreshLocalizedText();
+            foreach (var installed in AvailableModUpdates)
+            {
+                if (installed.Online is { Changelog.Count: > 0 } online)
+                    _ = LoadUpdateNotesAsync(installed, online);
+            }
+            OnPropertyChanged(nameof(DetailsDescription));
+            RefreshDependencyStatuses();
+            OnPropertyChanged(nameof(BrowsePageStatus));
+            OnPropertyChanged(nameof(LibraryShortcutText));
+            OnPropertyChanged(nameof(DiscussionScore));
+            OnPropertyChanged(nameof(DiscussionComposerLabel));
+            OnPropertyChanged(nameof(DiscussionPostLabel));
+            OnPropertyChanged(nameof(DiscussionRatings));
+        };
 
-        _updateCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
         _updateCheckTimer.Tick += async (_, _) => await RefreshMods();
 
         var profile = _settingsService.LoadGameProfile();
 
-        if (profile != null)
+        if (profile is not null && ResolveGameFolder(profile.GamePath))
         {
-            GamePath = profile.GamePath;
-
-            var detector = new MelonLoaderDetector();
-            var result = detector.CheckInstallation(profile.GamePath);
-
-            if (result == MelonLoaderStatus.Installed)
-            {
-                IsMelonLoaderValid = true;
-                SetupRequired = false;
-
-                OpenGameProfiles(profile.GamePath, profile.GamePath);
-                _ = RefreshMods();
-            }
-            else
-            {
-                MelonLoaderStatusText = "Previously saved game path is no longer valid";
-            }
+            SetupRequired = false;
+            ApplyMelonLoaderConsoleSetting();
+            OpenGameProfiles(profile.GamePath, profile.GamePath);
+            _ = RefreshMods();
         }
 
         ApplyAutoCheckTimerState();
@@ -91,6 +125,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _checkProcessTimer.Start();
         _checkProcessTimer.Tick += (_, _) => SearchGameProcessIfNull();
         SearchGameProcessIfNull();
+        _ = RestoreSteamSessionAsync();
 
     }
 

@@ -24,7 +24,7 @@ public class SettingsService
 
     public void SaveAppSettings(AppSettings settings)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.AppSettingsPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.GameProfilePath)!);
         string json = JsonSerializer.Serialize(settings);
         File.WriteAllText(AppPaths.AppSettingsPath, json);
     }
@@ -32,7 +32,7 @@ public class SettingsService
     public AppSettings LoadAppSettings()
     {
         if (!File.Exists(AppPaths.AppSettingsPath))
-            return new AppSettings();
+            return new AppSettings { Theme = "Purple", CompactModList = true };
 
         string json = File.ReadAllText(AppPaths.AppSettingsPath);
         return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();

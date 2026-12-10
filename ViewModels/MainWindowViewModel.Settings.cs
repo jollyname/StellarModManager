@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StellarModManager.Models;
 using StellarModManager.Services;
+using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Reflection;
 
 namespace StellarModManager.ViewModels;
@@ -16,6 +18,7 @@ public partial class MainWindowViewModel
             code is null ? "" : LocalizationService.Instance.GetLanguageDisplayName(code));
 
     private readonly ThemeService _themeService = new();
+    private bool _loadingSettings;
 
     public string AppVersion { get; } = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
@@ -40,15 +43,21 @@ public partial class MainWindowViewModel
     [ObservableProperty]
     public partial bool AutoCheckForModUpdates { get; set; } = true;
 
+    [ObservableProperty]
+    public partial bool HideMelonLoaderConsole { get; set; } = true;
+
     // Mod lists show a three-column card grid instead of the table
     [ObservableProperty]
     public partial bool IsCompactView { get; set; }
 
-    private readonly DispatcherTimer _updateCheckTimer;
+    private readonly DispatcherTimer _updateCheckTimer = new() { Interval = System.TimeSpan.FromMinutes(30) };
 
     // Settings are saved as soon as they change
     private void PersistSettings()
     {
+        if (_loadingSettings)
+            return;
+
         _settingsService.SaveAppSettings(new AppSettings
         {
             Language = SelectedLanguage,
@@ -57,7 +66,9 @@ public partial class MainWindowViewModel
             AutoDeployDependencies = AutoDeployDependencies,
             AutoCheckForModUpdates = AutoCheckForModUpdates,
             AutoCheckForAppUpdates = AutoCheckForAppUpdates,
-            ModSort = SortIndex,
+            HideMelonLoaderConsole = HideMelonLoaderConsole,
+            CatalogSort = SortIndex,
+            CatalogType = BrowseType == SubmissionType.Plugin ? "plugin" : "mod",
             CompactModList = IsCompactView
         });
     }
@@ -80,7 +91,35 @@ public partial class MainWindowViewModel
 
     partial void OnAutoDeployDependenciesChanged(bool value) => PersistSettings();
 
-    partial void OnIsCompactViewChanged(bool value) => PersistSettings();
+    partial void OnHideMelonLoaderConsoleChanged(bool value)
+    {
+        if (_loadingSettings)
+            return;
+
+        PersistSettings();
+        ApplyMelonLoaderConsoleSetting();
+    }
+
+    private void ApplyMelonLoaderConsoleSetting()
+    {
+        if (!IsMelonLoaderValid)
+            return;
+
+        try
+        {
+            MelonLoaderConfig.SetConsoleHidden(GamePath, HideMelonLoaderConsole);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ReportError("StatusMelonLoaderConfigFailed", ex.Message);
+        }
+    }
+
+    partial void OnIsCompactViewChanged(bool value)
+    {
+        ReloadBrowseLayout();
+        PersistSettings();
+    }
 
     [RelayCommand]
     private void ShowListView() => IsCompactView = false;

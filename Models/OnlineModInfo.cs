@@ -3,64 +3,143 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using StellarModManager.Services;
 using System;
 using System.Collections.Generic; // Lists
-using System.Collections.ObjectModel; // Image collection
+using System.Collections.ObjectModel; // image collection
 using System.Linq;
 using System.Text.Json.Serialization;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace StellarModManager.Models;
 
-// Reuse for regular tags, development tags and ai tag
+// Reuse for regular tags and ai tag
 public record ModTag(string Text, bool IsAssisted = false, bool IsVibecoded = false, bool IsActive = false, bool IsInactive = false);
 
 public partial class OnlineModInfo : ModInfo
 {
-    public OnlineModInfo()
+    internal void RefreshLocalizedText()
     {
-        LocalizationService.Instance.LanguageChanged += (_, _) =>
+        OnPropertyChanged(nameof(InstallButtonText));
+        OnPropertyChanged(nameof(PublishedText));
+        OnPropertyChanged(nameof(DownloadsText));
+        OnPropertyChanged(nameof(DisplayDescription));
+        foreach (var entry in Changelog)
         {
-            OnPropertyChanged(nameof(InstallButtonText));
-            OnPropertyChanged(nameof(UpdatedText));
-            OnPropertyChanged(nameof(DownloadsText));
-            RebuildTags();
-        };
+            entry.RefreshLocalizedText();
+            entry.Installation?.RefreshLocalizedText();
+        }
+        NotifyCompatibilityChanged();
+        RebuildTags();
     }
 
-    //Base properties in ModInfo class
+    internal void UpdateDescription(OnlineModInfo source)
+    {
+        Description = source.Description;
+        foreach (var entry in Changelog)
+            entry.Installation?.UpdateDescription(source);
+    }
 
-    [JsonPropertyName("downloadUrl")]
-    public string DownloadUrl { get; set; } = "";
+    public SubmissionType Type { get; init; }
+    internal CatalogRelease? Release { get; private set; }
+    internal (Guid?, string?, string?, string?) ChangelogRevision =>
+        (Release?.Uuid, Release?.Version, Release?.Sha256,
+            JsonSerializer.Serialize(new { Release?.Changelog, Release?.LatestTestedVersion }));
+    [ObservableProperty]
+    public partial string? CurrentGameVersion { get; set; }
 
-    [JsonIgnore] // lazy fix hehe
+    public string? LatestTestedVersion => Release?.LatestTestedVersion;
+    public bool HasCompatibilityWarning => Release != null && CurrentGameVersion != null &&
+        !string.Equals(CurrentGameVersion.Trim(), LatestTestedVersion?.Trim(), StringComparison.Ordinal);
+    public bool IsGameVersionUnavailable => Release != null && CurrentGameVersion == null;
+    public string CompatibilityWarning => LocalizationService.Instance[
+        Type == SubmissionType.Plugin ? "PluginCompatibilityWarning" : "ModCompatibilityWarning"];
+    public string CompatibilityVersions => LocalizationService.Instance.Format("CompatibilityVersions",
+        CurrentGameVersion ?? LocalizationService.Instance["GameVersionUnavailable"],
+        string.IsNullOrWhiteSpace(LatestTestedVersion) ? LocalizationService.Instance["TestedVersionNotSpecified"] : LatestTestedVersion);
+    public string CompatibilityTooltip => CompatibilityWarning + "\n" + CompatibilityVersions;
+
+    partial void OnCurrentGameVersionChanged(string? value) => NotifyCompatibilityChanged();
+
+    private void NotifyCompatibilityChanged()
+    {
+        OnPropertyChanged(nameof(LatestTestedVersion));
+        OnPropertyChanged(nameof(HasCompatibilityWarning));
+        OnPropertyChanged(nameof(IsGameVersionUnavailable));
+        OnPropertyChanged(nameof(CompatibilityWarning));
+        OnPropertyChanged(nameof(CompatibilityVersions));
+        OnPropertyChanged(nameof(CompatibilityTooltip));
+    }
+
+    internal int ChangelogGeneration { get; private set; }
+
+    internal void InvalidateChangelog()
+    {
+        ChangelogGeneration++;
+        ChangelogTask = null;
+        IsChangelogLoading = false;
+        ChangelogUnavailable = false;
+    }
+
+    public bool CanInstall => Release?.IsInstallable == true;
+    public bool CanStartInstall => CanInstall && !IsInstalling;
+    public bool ShowQuickInstall => CanStartInstall && ShowNoState;
+    public string OptionalDependencies => string.Join(", ", Release?.Dependencies.Soft.Select(item => item.Name) ?? []);
+    public bool HasOptionalDependencies => OptionalDependencies.Length > 0;
+
     public string ThumbnailUrl { get; set; } = "";
+    internal string? IconUrl { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ListImage))]
     public partial Bitmap? ThumbnailImage { get; set; }
 
-    [JsonIgnore]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ListImage), nameof(ListImageStretch))]
+    public partial Bitmap? IconImage { get; set; }
+
+    public Bitmap? ListImage => IconImage ?? ThumbnailImage;
+    public Avalonia.Media.Stretch ListImageStretch => IconImage is null
+        ? Avalonia.Media.Stretch.UniformToFill : Avalonia.Media.Stretch.Uniform;
+
+    internal Task? ThumbnailLoadTask { get; set; }
+    internal Task? IconLoadTask { get; set; }
+    internal int ThumbnailGeneration { get; set; }
+    internal int IconGeneration { get; set; }
+
     public List<string> ImageUrls { get; set; } = [];
-
-    [JsonIgnore]
-    public ObservableCollection<Bitmap> GalleryImages { get; } = []; 
-
-    [JsonIgnore]
+    public ObservableCollection<Bitmap> GalleryImages { get; } = [];
     public bool GalleryLoaded { get; set; }
 
-    // UI only
-    public string RepoName { get; set; } = "";
+    public string? RepoUrl { get; private set; }
 
-    public string RepoOwner { get; set; } = "";
+    internal void SetRelease(CatalogRelease? release)
+    {
+        Release = release;
+        NotifyCompatibilityChanged();
+        Version = release?.Version ?? "";
+        Needs = release?.Dependencies.Hard.Select(item => item.Uuid.ToString()).ToList() ?? [];
+        RepoUrl = null;
+        if (Uri.TryCreate(release?.Source, UriKind.Absolute, out var url) && url.Host == "github.com" &&
+            url.Scheme == Uri.UriSchemeHttps && url.Segments.Length >= 3)
+        {
+            RepoUrl = new Uri(url, string.Concat(url.Segments.Take(3))).AbsoluteUri.TrimEnd('/');
+        }
 
-    [JsonIgnore]
-    public string? RepoUrl => string.IsNullOrEmpty(RepoOwner) || string.IsNullOrEmpty(RepoName)
-        ? null : $"https://github.com/{RepoOwner}/{RepoName}";
+        OnPropertyChanged(nameof(CanInstall));
+        OnPropertyChanged(nameof(CanStartInstall));
+        OnPropertyChanged(nameof(ShowQuickInstall));
+        OnPropertyChanged(nameof(OptionalDependencies));
+        OnPropertyChanged(nameof(HasOptionalDependencies));
+        OnPropertyChanged(nameof(RepoUrl));
+    }
 
-    // I just put AI and development tags in here so they can't be used as regular tags
+    // I just put AI tags in here so they can't be used as regular tags
     private static readonly HashSet<string> ReservedTags = new(StringComparer.OrdinalIgnoreCase)
-        { "ai-free", "ai-assisted", "vibecoded", "active", "inactive" };
+        { "self-written", "ai-assisted", "mostly-generated", "active", "inactive" };
 
     [JsonIgnore]
     public List<ModTag> ModTags { get; private set; } = [];
+
+    public string TagSummary => string.Join(", ", _Tags.Select(tag => tag.Text));
 
     public void RebuildTags()
     {
@@ -70,9 +149,9 @@ public partial class OnlineModInfo : ModInfo
         // AI badge
         switch ((Ai ?? "").Trim().ToLowerInvariant())
         {
-            case "ai-free": list.Add(new ModTag(loc["AiFree"])); break;
+            case "self-written": list.Add(new ModTag(loc["AiFree"])); break;
             case "ai-assisted": list.Add(new ModTag(loc["AiAssisted"], IsAssisted: true)); break;
-            case "vibecoded": list.Add(new ModTag(loc["AiVibecoded"], IsVibecoded: true)); break;
+            case "mostly-generated": list.Add(new ModTag(loc["AiVibecoded"], IsVibecoded: true)); break;
         }
 
         switch ((Development ?? "").Trim().ToLowerInvariant())
@@ -93,7 +172,8 @@ public partial class OnlineModInfo : ModInfo
             .Select(tag => new ModTag(tag)));
 
         ModTags = list;
-        OnPropertyChanged(nameof(ModTags));
+        OnPropertyChanged(nameof(_Tags));
+        OnPropertyChanged(nameof(TagSummary));
     }
 
     [JsonIgnore]
@@ -103,18 +183,22 @@ public partial class OnlineModInfo : ModInfo
     public Task? ChangelogTask { get; set; }
 
     [ObservableProperty]
+    public partial bool IsChangelogLoading { get; set; }
+
+    [ObservableProperty]
+    public partial bool ChangelogUnavailable { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PublishedText))]
+    public partial DateTime? PublishedAt { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DownloadsText))]
     public partial long Downloads { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UpdatedText))]
-    public partial DateTime? LastUpdated { get; set; }
-
-    [JsonIgnore]
     public string DownloadsText => string.Format(LocalizationService.Instance["DownloadsFormat"], Downloads);
 
-    [JsonIgnore]
-    public string UpdatedText => LastUpdated is DateTime updated ? Ago(updated) : "";
+    public string PublishedText => PublishedAt is DateTime published ? Ago(published) : "";
 
     private static string Ago(DateTime updated)
     {
@@ -130,19 +214,19 @@ public partial class OnlineModInfo : ModInfo
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowInstalledState), nameof(ShowUpdateState), nameof(ShowNoState))]
+    [NotifyPropertyChangedFor(nameof(ShowInstalledState), nameof(ShowUpdateState), nameof(ShowNoState), nameof(CanStartInstall), nameof(ShowQuickInstall))]
     public partial bool IsInstalling { get; set; }
 
     [ObservableProperty]
     public partial double DownloadProgress { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowInstalledState), nameof(ShowUpdateState), nameof(ShowNoState))]
+    [NotifyPropertyChangedFor(nameof(ShowInstalledState), nameof(ShowUpdateState), nameof(ShowNoState), nameof(ShowQuickInstall))]
     public partial bool IsInstalled { get; set; }
 
     // Set when the installed copy is older than this version
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowInstalledState), nameof(ShowUpdateState))]
+    [NotifyPropertyChangedFor(nameof(ShowInstalledState), nameof(ShowUpdateState), nameof(ShowQuickInstall))]
     public partial bool HasUpdate { get; set; }
 
     // State column: exactly one of these (or IsInstalling) is shown

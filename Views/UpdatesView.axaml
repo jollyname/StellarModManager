@@ -17,7 +17,7 @@
                    IsVisible="{Binding !AvailableModUpdates.Count}"
                    Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[NoUpdates]}"/>
 
-        <ListBox Grid.Row="1" Classes="table" IsVisible="{Binding !IsCompactView}"
+        <ListBox Grid.Row="1" Classes="table modItems" IsVisible="{Binding !IsCompactView}"
                 
                  ItemsSource="{Binding AvailableModUpdates}"
                  SelectedItem="{Binding UpdatesSelection}">
@@ -27,7 +27,8 @@
                         <Border Classes="pill"/>
                         <Grid ColumnDefinitions="60,*,Auto,Auto" Margin="12,0">
                             <Border Classes="thumbnail" Width="48" Height="48" HorizontalAlignment="Left">
-                                <Image Source="{Binding Online.ThumbnailImage, FallbackValue={x:Null}}" Stretch="UniformToFill"/>
+                                <Image Source="{Binding Online.ListImage, FallbackValue={x:Null}}"
+                                       Stretch="{Binding Online.ListImageStretch, FallbackValue=UniformToFill}"/>
                             </Border>
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
@@ -57,7 +58,7 @@
             </ListBox.ItemTemplate>
         </ListBox>
         <!-- Compact view: card grid -->
-        <ListBox Grid.Row="1" Classes="cards" Margin="0"
+        <ListBox Grid.Row="1" Classes="cards modItems" Margin="0"
                  IsVisible="{Binding IsCompactView}"
                  ItemsSource="{Binding AvailableModUpdates}"
                  SelectedItem="{Binding UpdatesSelection}">
@@ -69,9 +70,16 @@
                         </Border>
 
                         <StackPanel Grid.Row="1" Margin="12,10,12,12" Spacing="2">
-                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                       Foreground="{DynamicResource Theme.TextPrimaryBrush}"/>
-                            <TextBlock Classes="secondary" Text="{Binding Author}" TextTrimming="CharacterEllipsis"/>
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="gridModIcon" IsVisible="{Binding Online.IconImage, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+                                    <Image Source="{Binding Online.IconImage, FallbackValue={x:Null}}" Stretch="Uniform"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource Theme.TextPrimaryBrush}"/>
+                                    <TextBlock Classes="secondary" Text="{Binding Author}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,8,0,0">
                                 <TextBlock Classes="secondary" Text="{Binding DisplayVersion}"/>

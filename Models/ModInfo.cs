@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using StellarModManager.Services;
 using System.Collections.Generic; // Lists
 using System.Text.Json.Serialization;
 
@@ -30,7 +31,25 @@ public class ModInfo : ObservableObject
     public string DisplayVersion => string.IsNullOrWhiteSpace(Version) ? "Unknown" : Version;
 
     [JsonPropertyName("description")]
-    public string Description { get; set; } = "";
+    public string Description
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            _localizedDescription = LocalizedMarkdown.Parse(value);
+            OnPropertyChanged(nameof(DisplayDescription));
+        }
+    } = "";
+
+    private LocalizedMarkdown? _localizedDescription;
+
+    [JsonIgnore]
+    public string DisplayDescription =>
+        _localizedDescription?.Select(LocalizationService.Instance.CurrentLanguage) ?? Description;
 
     [JsonPropertyName("thumbnail")]
     public string Thumbnail { get; set; } = "";
