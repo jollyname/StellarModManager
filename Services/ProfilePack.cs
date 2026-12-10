@@ -21,8 +21,7 @@ internal static class ProfilePack
 
     private sealed record Manifest(int SchemaVersion, string Name, List<ManifestMod> Mods);
 
-    private sealed record ManifestMod(string Kind, Guid? SubmissionUuid = null, Guid? ReleaseUuid = null,
-        string? Path = null, string[]? Names = null);
+    private sealed record ManifestMod(string Kind, Guid? SubmissionUuid = null, Guid? ReleaseUuid = null, string? Path = null, string[]? Names = null);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
