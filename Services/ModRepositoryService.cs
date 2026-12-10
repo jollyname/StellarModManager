@@ -85,8 +85,7 @@ public class ModRepositoryService
         do
         {
             var apiPage = cursor / apiPageSize + 1;
-            var result = await ReadAsync<SubmissionPage>(
-                $"/api/submissions?page={apiPage}&page_size={apiPageSize}&{query}", cancellationToken);
+            var result = await ReadAsync<SubmissionPage>($"/api/submissions?page={apiPage}&page_size={apiPageSize}&{query}", cancellationToken);
             totalCount = result.TotalCount;
             var skip = (int)(cursor % apiPageSize);
             var take = (int)Math.Min(pageSize - (cursor - offset), Math.Max(0, result.Items.Count - skip));
@@ -123,8 +122,7 @@ public class ModRepositoryService
         {
             for (var page = 1; ; page++)
             {
-                var result = await ReadAsync<ReleasePage>(
-                    $"/api/submissions/{submissionUuid}/releases?page={page}&page_size={PageSize}", cancellationToken);
+                var result = await ReadAsync<ReleasePage>($"/api/submissions/{submissionUuid}/releases?page={page}&page_size={PageSize}", cancellationToken);
                 var release = result.Items.FirstOrDefault(item => item.Uuid == releaseUuid);
                 if (release != null)
                 {
