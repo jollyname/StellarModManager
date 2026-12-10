@@ -86,8 +86,7 @@ internal static partial class SteamInfoService
         var directory = new DirectoryInfo(path);
         try
         {
-            return Path.TrimEndingDirectorySeparator(
-                directory.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? directory.FullName);
+            return Path.TrimEndingDirectorySeparator(directory.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? directory.FullName);
         }
         catch (IOException) { return directory.FullName; }
         catch (UnauthorizedAccessException) { return directory.FullName; }
