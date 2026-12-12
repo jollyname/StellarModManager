@@ -8,7 +8,7 @@
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 		<Version>2.5.0</Version>
 		<DefaultItemExcludes>$(DefaultItemExcludes);StellarModManager.Tests/**</DefaultItemExcludes>
-		<StellarModsApiOrigin Condition="'$(StellarModsApiOrigin)' == ''">https://localhost:3000</StellarModsApiOrigin>
+		<StellarModsApiOrigin Condition="'$(StellarModsApiOrigin)' == ''">https://jollyname.dev/</StellarModsApiOrigin>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-')) Or ('$(RuntimeIdentifier)' == '' And '$(OS)' == 'Windows_NT')">

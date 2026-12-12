@@ -139,7 +139,7 @@ public partial class OnlineModInfo : ModInfo
     [JsonIgnore]
     public List<ModTag> ModTags { get; private set; } = [];
 
-    public string TagSummary => string.Join(", ", _Tags.Select(tag => tag.Text));
+    public string TagSummary => string.Join(", ", ModTags.Select(tag => tag.Text));
 
     public void RebuildTags()
     {
@@ -172,7 +172,7 @@ public partial class OnlineModInfo : ModInfo
             .Select(tag => new ModTag(tag)));
 
         ModTags = list;
-        OnPropertyChanged(nameof(_Tags));
+        OnPropertyChanged(nameof(ModTags));
         OnPropertyChanged(nameof(TagSummary));
     }
 
