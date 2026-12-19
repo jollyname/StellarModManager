@@ -1,6 +1,9 @@
 # Stellar Mod Manager
 
-A mod manager for the game **StellarDrive**.
+[![Website](https://img.shields.io/badge/Website-jollyname.dev-blueviolet)](https://jollyname.dev/)
+[![Steam](https://img.shields.io/badge/Steam-StellarDrive-1b2838?logo=steam&logoColor=white)](https://store.steampowered.com/app/4183270/StellarDrive/)
+
+A mod manager for the game **[StellarDrive](https://store.steampowered.com/app/4183270/StellarDrive/)**.
 
 Stellar Mod Manager makes it easier to install, update, and manage mods for StellarDrive. It can automatically install MelonLoader if needed and provides a simple interface for managing your mods.
 
