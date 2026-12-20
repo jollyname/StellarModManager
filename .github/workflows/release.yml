@@ -155,7 +155,12 @@ jobs:
           archive="Output/StellarModManager_${VERSION}_osx-arm64.zip"
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
           /usr/bin/ditto -x -k "$archive" "$stage/verify"
-          /usr/bin/codesign --verify --deep --strict --verbose=2 "$stage/verify/Stellar Mod Manager.app"
+          /usr/bin/codesign --verify --deep --strict --verbose=4 "$stage/verify/Stellar Mod Manager.app" || {
+              echo "Verification failed. Displaying signature details:"
+              /usr/bin/codesign --display --verbose=4 "$stage/verify/Stellar Mod Manager.app/Contents/Frameworks/libclrgc.dylib" 2>&1 || true
+              /usr/bin/codesign --display --verbose=4 "$stage/verify/Stellar Mod Manager.app/Contents/Frameworks/libAvaloniaNative.dylib" 2>&1 || true
+              exit 1
+          }
 
       - uses: actions/upload-artifact@v4
         with:
