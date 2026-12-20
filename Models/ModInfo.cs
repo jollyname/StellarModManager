@@ -69,7 +69,6 @@ public class ModInfo : ObservableObject
     [JsonPropertyName("development")]
     public string Development { get; set; } = "";
 
-    // TODO!!!
     [JsonPropertyName("tags")]
     public List<string> Tags { get; set; } = [];
 }

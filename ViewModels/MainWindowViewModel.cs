@@ -23,7 +23,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public partial bool IsStatusError { get; set; }
 
     private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(5) };
-    private readonly DispatcherTimer _checkProcessTimer = new() { Interval = TimeSpan.FromSeconds(10) }; // not sure what the ideal value here would be
+    private readonly DispatcherTimer _checkProcessTimer = new() { Interval = TimeSpan.FromSeconds(10) }; // Not sure what the ideal value here would be
 
     private readonly SettingsService _settingsService = new();
 

@@ -201,9 +201,7 @@ public class ModRepositoryService
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         try
         {
-            using var response = await _httpClient.PostAsync(
-                new Uri(_origin, $"/api/submissions/{submissionUuid}/releases/{releaseUuid}/downloads"),
-                null, timeout.Token);
+            using var response = await _httpClient.PostAsync(new Uri(_origin, $"/api/submissions/{submissionUuid}/releases/{releaseUuid}/downloads"), null, timeout.Token);
             response.EnsureSuccessStatusCode();
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)

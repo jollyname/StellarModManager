@@ -15,7 +15,7 @@ public class MelonLoaderDetector
     {
         bool melonLoaderFolder = Directory.Exists(Path.Combine(gamePath, "MelonLoader"));
 
-        bool loaderDll = File.Exists(Path.Combine(gamePath, "version.dll"));
+        bool loaderDll = File.Exists(Path.Combine(gamePath, "version.dll")) || File.Exists(Path.Combine(gamePath, "winhttp.dll"));
 
         if (melonLoaderFolder && loaderDll)
         {
