@@ -101,9 +101,30 @@ jobs:
             esac
             mv "$file" "$app/Contents/$destination/"
             if [[ "$destination" == Frameworks ]]; then
-              /usr/bin/codesign --force --sign - "$app/Contents/Frameworks/$name"
-              # The .NET host also resolves native libraries beside the managed assemblies.
-              ln -s "../Frameworks/$name" "$app/Contents/Resources/$name"
+                signed=false
+            
+                for attempt in 1 2 3; do
+                    echo "Signing $name (attempt $attempt/3)"
+            
+                    if /usr/bin/codesign --force --sign - "$app/Contents/Frameworks/$name"; then
+                        signed=true
+                        break
+                    fi
+            
+                    if [[ "$attempt" -lt 3 ]]; then
+                        echo "Signing failed. Synchronizing clock and retrying..."
+                        sudo sntp -sS time.windows.com || true
+                        sleep 2
+                    fi
+                done
+            
+                if [[ "$signed" != true ]]; then
+                    echo "Failed to sign $name after 3 attempts."
+                    exit 1
+                fi
+            
+                # The .NET host also resolves native libraries beside the managed assemblies.
+                ln -s "../Frameworks/$name" "$app/Contents/Resources/$name"
             fi
             ln -s "../$destination/$name" "$file"
           done
