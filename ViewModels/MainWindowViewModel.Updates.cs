@@ -37,7 +37,17 @@ public partial class MainWindowViewModel
 
     public async Task CheckForAppUpdates()
     {
-        var update = await _appUpdatingService.CheckAsync();
+        UpdateInfo? update;
+        try
+        {
+            update = await _appUpdatingService.CheckAsync();
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or
+                                       System.Text.Json.JsonException or FormatException or ArgumentException or NotSupportedException)
+        {
+            AppLog.Write($"App update check failed: {ex.Message}");
+            return;
+        }
         if (update is null) return;
 
         AvailableUpdate = update;
@@ -84,8 +94,19 @@ public partial class MainWindowViewModel
         IsDownloadingUpdate = true;
         DownloadProgress = 0;
 
-        var progress = new Progress<double>(percent => DownloadProgress = percent);
-        await _appUpdatingService.DownloadAndInstallUpdateAsync(AvailableUpdate, progress);
+        try
+        {
+            var progress = new Progress<double>(percent => DownloadProgress = percent);
+            await _appUpdatingService.DownloadAndInstallUpdateAsync(AvailableUpdate, progress);
+        }
+        catch (Exception ex)
+        {
+            // Without this the panel stayed in its downloading state and could not be closed.
+            AppLog.Write($"App update download failed: {ex}");
+            IsDownloadingUpdate = false;
+            ReportError("StatusAppUpdateFailed", ex.Message);
+            return;
+        }
 
         if (Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
         {

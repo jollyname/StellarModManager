@@ -81,6 +81,14 @@ public partial class MainWindowViewModel
             return;
         }
 
+        // Launching without MelonLoader would start the game unmodded without saying so.
+        if (!RefreshMelonLoaderStatus().IsInstalled)
+        {
+            SetupRequired = true;
+            ReportError("StatusMelonLoaderLost");
+            return;
+        }
+
         try
         {
             using var fileLock = _profileStore!.LockForLaunch(ActiveProfile!.Id);

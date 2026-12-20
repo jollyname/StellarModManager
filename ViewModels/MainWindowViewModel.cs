@@ -85,6 +85,8 @@ public partial class MainWindowViewModel : ViewModelBase
         // Rebuild the dependency tooltips when the language changes
         LocalizationService.Instance.LanguageChanged += (_, _) =>
         {
+            UpdateMelonLoaderStatusText();
+            OnPropertyChanged(nameof(InstallMelonLoaderText));
             foreach (var mod in OnlineMods)
                 mod.RefreshLocalizedText();
             foreach (var installed in AvailableModUpdates)
@@ -109,7 +111,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (profile is not null && ResolveGameFolder(profile.GamePath))
         {
             SetupRequired = false;
-            ApplyMelonLoaderConsoleSetting();
+            SyncMelonLoaderConsoleSetting();
             OpenGameProfiles(profile.GamePath, profile.GamePath);
             _ = RefreshMods();
         }

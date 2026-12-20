@@ -11,6 +11,26 @@ internal static class MelonLoaderConfig
     private const string ConsoleTable = "console";
     private const string HideConsoleKey = "hide_console";
 
+    /// <summary>Reads console.hide_console from UserData/Loader.cfg; null when the file or setting does not exist or cannot be read.</summary>
+    internal static bool? ReadConsoleHidden(string gamePath)
+    {
+        string text;
+        try
+        {
+            text = File.ReadAllText(Path.Combine(gamePath, "UserData", "Loader.cfg"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        var document = SyntaxParser.Parse(text, validate: true);
+        if (document.HasErrors)
+            return null;
+        var (_, _, _, option) = FindHideConsole(document);
+        return option?.Value is BooleanValueSyntax value ? value.Value : null;
+    }
+
     internal static void SetConsoleHidden(string gamePath, bool hidden)
     {
         var directory = Path.Combine(gamePath, "UserData");
@@ -51,13 +71,7 @@ internal static class MelonLoaderConfig
             throw new InvalidDataException("Loader.cfg contains invalid TOML.");
 
         var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var table = document.Tables.OfType<TableSyntax>().FirstOrDefault(table => IsKey(table.Name, ConsoleTable));
-        var rootOptions = document.KeyValues.Where(item => KeyText(item.Key?.Key) == ConsoleTable).ToArray();
-        var inline = rootOptions.FirstOrDefault(item => IsKey(item.Key, ConsoleTable))?.Value as InlineTableSyntax;
-        var option = table?.Items.FirstOrDefault(item => IsKey(item.Key, HideConsoleKey)) ??
-            inline?.Items.Select(item => item.KeyValue).FirstOrDefault(item => IsKey(item?.Key, HideConsoleKey)) ??
-            rootOptions.FirstOrDefault(item => item.Key is { DotKeys.ChildrenCount: 1 } key &&
-                KeyText(key.DotKeys.GetChild(0)?.Key) == HideConsoleKey);
+        var (table, rootOptions, inline, option) = FindHideConsole(document);
 
         if (option?.Value is BooleanValueSyntax { Token: { } token } current)
         {
@@ -108,6 +122,19 @@ internal static class MelonLoaderConfig
         }
 
         return document.ToString();
+    }
+
+    private static (TableSyntax? Table, KeyValueSyntax[] RootOptions, InlineTableSyntax? Inline, KeyValueSyntax? Option)
+        FindHideConsole(DocumentSyntax document)
+    {
+        var table = document.Tables.OfType<TableSyntax>().FirstOrDefault(table => IsKey(table.Name, ConsoleTable));
+        var rootOptions = document.KeyValues.Where(item => KeyText(item.Key?.Key) == ConsoleTable).ToArray();
+        var inline = rootOptions.FirstOrDefault(item => IsKey(item.Key, ConsoleTable))?.Value as InlineTableSyntax;
+        var option = table?.Items.FirstOrDefault(item => IsKey(item.Key, HideConsoleKey)) ??
+            inline?.Items.Select(item => item.KeyValue).FirstOrDefault(item => IsKey(item?.Key, HideConsoleKey)) ??
+            rootOptions.FirstOrDefault(item => item.Key is { DotKeys.ChildrenCount: 1 } key &&
+                KeyText(key.DotKeys.GetChild(0)?.Key) == HideConsoleKey);
+        return (table, rootOptions, inline, option);
     }
 
     private static bool IsKey(KeySyntax? key, string name) => key is { DotKeys.ChildrenCount: 0 } && KeyText(key.Key) == name;
