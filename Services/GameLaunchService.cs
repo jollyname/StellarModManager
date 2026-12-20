@@ -60,10 +60,20 @@ public static class GameLaunchService
         return result;
     }
 
-    internal static string? GetSteamLaunchOptions(FileInfo game) =>
+    internal static string? GetSteamLaunchOptions(FileInfo game, string? proxyFile) =>
         OperatingSystem.IsMacOS() && SteamInfoService.GetAppId(game.Directory) is not null
-            ? "WINEDLLOVERRIDES=\"version=n,b\" %command%"
+            ? FormatWineOverride(proxyFile)
             : null;
+
+    /// <summary>
+    /// Wine only loads a DLL from the game folder instead of its own copy when told to, so the override has to name
+    /// the proxy MelonLoader is installed as (winhttp.dll since MelonLoader 0.7.4, version.dll before).
+    /// </summary>
+    internal static string FormatWineOverride(string? proxyFile)
+    {
+        var name = Path.GetFileNameWithoutExtension(proxyFile ?? MelonLoaderDetector.DefaultProxy).ToLowerInvariant();
+        return $"WINEDLLOVERRIDES=\"{name}=n,b\" %command%";
+    }
 
     private static async Task<bool> RequestSteamLaunch(uint appId)
     {

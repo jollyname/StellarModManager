@@ -43,6 +43,8 @@ public partial class MainWindow : Window
         AddHandler(PointerPressedEvent, OnModPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnModPointerReleased, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        // MelonLoader can be installed, updated or removed (for example by antivirus) while the manager is in the background.
+        Activated += (_, _) => (DataContext as MainWindowViewModel)?.OnWindowActivated();
         Closing += (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm)

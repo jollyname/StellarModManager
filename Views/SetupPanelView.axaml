@@ -65,7 +65,12 @@
                         IsVisible="{Binding MelonLoaderStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding MelonLoaderStatusText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Classes="secondary" Text="{Binding MelonLoaderDetailText}" TextWrapping="Wrap"
+                                   IsVisible="{Binding MelonLoaderDetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <TextBlock Classes="secondary" Text="{Binding GamePath}" TextWrapping="Wrap"/>
+                        <Button Classes="subtle" Margin="0,6,0,0" HorizontalAlignment="Left"
+                                Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[RecheckMelonLoader]}"
+                                Command="{Binding RecheckMelonLoaderCommand}"/>
                     </StackPanel>
                 </Border>
 
@@ -73,7 +78,7 @@
 
                 <StackPanel Spacing="8" IsVisible="{Binding !IsMelonLoaderValid}">
                     <Button Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[InstallMelonLoaderAuto]}"
+                            Content="{Binding InstallMelonLoaderText}"
                             Command="{Binding InstallMelonLoaderCommand}"/>
                     <TextBlock Classes="secondary" TextWrapping="Wrap"
                                IsVisible="{Binding IsInstallingMelonLoader}"

@@ -64,7 +64,12 @@ public class AppUpdatingService
             }
         }
 
-        string tempFilePath = Path.Combine(Path.GetTempPath(), installerAsset!.name);
+        if (installerAsset is null)
+            throw new InvalidOperationException("The release has no Windows installer (Setup .exe).");
+        if (!Uri.TryCreate(installerAsset.browser_download_url, UriKind.Absolute, out var downloadUri) || downloadUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("The installer download link is not HTTPS.");
+
+        string tempFilePath = Path.Combine(Path.GetTempPath(), Path.GetFileName(installerAsset.name));
 
         using var client = new HttpClient();
         using var response = await client.GetAsync(installerAsset.browser_download_url, HttpCompletionOption.ResponseHeadersRead);
