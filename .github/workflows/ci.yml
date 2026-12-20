@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          # global.json pins the SDK; the app itself targets the .NET 10 runtime.
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build StellarModManager.csproj -c Release
+
+      - name: Test
+        run: dotnet test StellarModManager.Tests/StellarModManager.Tests.csproj -c Release --logger "console;verbosity=normal"
