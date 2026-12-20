@@ -75,6 +75,9 @@ jobs:
             "-p:Version=$VERSION" "-p:AppUpdateRepository=$GITHUB_REPOSITORY" \
             "-p:StellarModsApiOrigin=$STELLARMODS_API_ORIGIN" -o App/StellarModManager
 
+      - name: Synchronize macOS runner clock
+        run: sudo sntp -sS time.windows.com
+          
       - name: Package macOS app
         shell: bash
         run: |
