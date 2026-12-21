@@ -1,4 +1,4 @@
-﻿using Avalonia.Data.Converters;
+using Avalonia.Data.Converters;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -112,6 +112,7 @@ public partial class MainWindowViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             ReportError("StatusMelonLoaderConfigFailed", ex.Message);
+            AppLog.Write($"Could not apply MelonLoader console setting: {ex.Message}", AppLogLevel.Error);
         }
     }
 

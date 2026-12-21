@@ -1,15 +1,20 @@
-﻿using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Input.Platform;
-using Avalonia.Platform.Storage;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using StellarModManager.Models;
-using StellarModManager.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using HarfBuzzSharp;
+
+using StellarModManager.Models;
+using StellarModManager.Services;
 
 namespace StellarModManager.ViewModels;
 
@@ -59,40 +64,46 @@ public partial class MainWindowViewModel
         GamePath = path;
         var executable = GameLocatorService.FindExecutable(path);
         SteamLaunchOptions = executable is null ? null : GameLaunchService.GetSteamLaunchOptions(executable);
-        RefreshMelonLoaderStatus(executable);
+        RefreshMelonLoaderStatus();
         InstallMelonLoaderCommand.NotifyCanExecuteChanged();
         return IsMelonLoaderValid;
     }
 
-    private void RefreshMelonLoaderStatus(FileInfo? executable)
+    private MelonLoaderStatus RefreshMelonLoaderStatus()
     {
+        FileInfo? executable = GameLocatorService.FindExecutable(GamePath);
+
         if (executable is null)
         {
             IsMelonLoaderValid = false;
-            MelonLoaderStatusText = LocalizationService.Instance[
-                GameLocatorService.IsSupportedPlatform ? "StatusGameNotFound" : "StatusUnsupportedGameBuild"];
-            return;
+            MelonLoaderStatusText = LocalizationService.Instance[GameLocatorService.IsSupportedPlatform ? "StatusGameNotFound" : "StatusUnsupportedGameBuild"];
+            AppLog.Write($"MelonLoader detection: {MelonLoaderStatus.NotInstalled}", AppLogLevel.Info);
+            return MelonLoaderStatus.NotInstalled;
         }
 
-        IsMelonLoaderValid = new MelonLoaderDetector().CheckInstallation(GamePath) == MelonLoaderStatus.Installed;
-        MelonLoaderStatusText = LocalizationService.Instance[
-            IsMelonLoaderValid ? "MelonLoaderInstalledStatus" : "MelonLoaderMissingStatus"];
+        var status = new MelonLoaderDetector().CheckInstallation(GamePath);
+        IsMelonLoaderValid = status == MelonLoaderStatus.Installed;
+        MelonLoaderStatusText = LocalizationService.Instance[IsMelonLoaderValid ? "MelonLoaderInstalledStatus" : "MelonLoaderMissingStatus"];
+
+        AppLog.Write($"MelonLoader detection: {status}", AppLogLevel.Info);
+        return status;
     }
 
     [RelayCommand]
     private async Task CopySteamLaunchOptions()
     {
-        if (SteamLaunchOptions is not { } options ||
-            App.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow.Clipboard: { } clipboard })
+        if (SteamLaunchOptions is not { } options || App.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow.Clipboard: { } clipboard })
             return;
         try
         {
             await clipboard.SetTextAsync(options);
             ReportSuccess("StatusSteamLaunchOptionsCopied");
+            AppLog.Write($"Copied Steam launch options to clipboard: {options}", AppLogLevel.Info);
         }
         catch (Exception ex)
         {
             ReportError("StatusSteamLaunchOptionsCopyFailed", ex.Message);
+            AppLog.Write($"Could not copy Steam launch options to clipboard: {ex.Message}", AppLogLevel.Error);
         }
     }
 
@@ -161,8 +172,7 @@ public partial class MainWindowViewModel
         }
     }
 
-    private bool CanInstallMelonLoader() =>
-        !IsMelonLoaderValid && !IsInstallingMelonLoader && GameLocatorService.FindExecutable(GamePath) is not null;
+    private bool CanInstallMelonLoader() => !IsMelonLoaderValid && !IsInstallingMelonLoader && GameLocatorService.FindExecutable(GamePath) is not null;
 
     [RelayCommand(CanExecute = nameof(CanInstallMelonLoader))]
     private async Task InstallMelonLoader()
@@ -185,7 +195,7 @@ public partial class MainWindowViewModel
 
             var progress = new Progress<string>(text => InstallProgressText = text);
             await _melonLoaderInstaller.InstallAsync(GamePath, progress);
-            RefreshMelonLoaderStatus(GameLocatorService.FindExecutable(GamePath));
+            RefreshMelonLoaderStatus();
 
             if (IsMelonLoaderValid)
             {

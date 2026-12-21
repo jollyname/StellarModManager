@@ -219,6 +219,8 @@
   "StatusProfileMissingPackages": "Cannot switch profiles. These releases are unavailable ({0}).",
   "StatusProfileInvalid": "Invalid profile file.",
   "StatusModOperationBusy": "Finish the current operation first.",
+  "StatusMelonLoaderLost": "MelonLoader ya no está instalado correctamente en la carpeta del juego. La página de configuración muestra lo que falta.",
+
   "SteamSignIn": "Sign in with Steam",
   "SteamSignOut": "Sign out",
   "SteamWaiting": "Finish signing in in your browser.",

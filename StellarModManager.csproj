@@ -6,7 +6,7 @@
         <LangVersion>Preview</LangVersion>
 		<Nullable>enable</Nullable>
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-		<Version>2.5.0</Version>
+		<Version>2.6.2</Version>
 		<DefaultItemExcludes>$(DefaultItemExcludes);StellarModManager.Tests/**</DefaultItemExcludes>
 		<StellarModsApiOrigin Condition="'$(StellarModsApiOrigin)' == ''">https://jollyname.dev/</StellarModsApiOrigin>
 	</PropertyGroup>
@@ -57,5 +57,13 @@
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
 		<PackageReference Include="Tomlyn" Version="2.10.1" />
 	</ItemGroup>
+
+	<!-- SkiaSharp and HarfBuzzSharp ship native .pdb symbol files (about 110 MB) that end up in published builds.
+	     They are only useful for debugging, so Release publishes leave them out. -->
+	<Target Name="RemoveDebugSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(Configuration)' == 'Release'">
+		<ItemGroup>
+			<ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+		</ItemGroup>
+	</Target>
 
 </Project>

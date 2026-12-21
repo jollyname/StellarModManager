@@ -1,4 +1,4 @@
-﻿using StellarModManager.Models;
+using StellarModManager.Models;
 using System.IO;
 using System.Text.Json;
 

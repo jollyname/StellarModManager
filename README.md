@@ -7,6 +7,14 @@ A mod manager for the game **[StellarDrive](https://store.steampowered.com/app/4
 
 Stellar Mod Manager makes it easier to install, update, and manage mods for StellarDrive. It can automatically install MelonLoader if needed and provides a simple interface for managing your mods.
 
+**Already have MelonLoader and mods?** Select your game folder and the manager uses your install as it is: it reads
+your MelonLoader version, lists the mods already in `Mods` and `Plugins` as *External*, and keeps your
+`UserData\Loader.cfg` settings. Nothing is reinstalled.
+
+If the setup page says MelonLoader is incomplete or a file is missing, see
+[MelonLoader detection and troubleshooting](docs/MELONLOADER.md). In particular, Windows Security currently
+quarantines MelonLoader 0.7.4's `winhttp.dll`.
+
 ## Features
 
 - Automatic MelonLoader installation
@@ -33,6 +41,20 @@ Want to make your mod available to other StellarDrive players? Your mod has to b
 ## Download
 
 You can find releases in the GitHub Releases section.
+Uninstalling removes only the manager; your game, MelonLoader and mods are not touched.
+
+## Building
+
+You need the .NET SDK named in `global.json` (11.0.100 or a newer 11.0 feature band) and the .NET 10 runtime.
+
+```
+dotnet build StellarModManager.csproj
+dotnet publish StellarModManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o App
+```
+
+The Windows installer is built from `App` with [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+`ISCC.exe /DMyAppVersion=2.6.2 StellarModManager.iss`
+Releases are built by the *Release* workflow in GitHub Actions;
 
 ## Windows SmartScreen Warning
 
@@ -42,7 +64,8 @@ This project is open source, and the complete source code is available in this r
 
 ## Reporting Issues
 
-If you find a bug or have a suggestion, open an issue on GitHub.
+If you find a bug or have a suggestion, open an issue on GitHub. For MelonLoader problems, attach 
+`%LOCALAPPDATA%\StellarModManager\manager.log`.
 
 ## License
 
