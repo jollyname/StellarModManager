@@ -1,4 +1,4 @@
-﻿using Avalonia.Data.Converters;
+using Avalonia.Data.Converters;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,7 +20,7 @@ public partial class MainWindowViewModel
     private readonly ThemeService _themeService = new();
     private bool _loadingSettings;
 
-    public string AppVersion { get; } = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+    public string AppVersion { get; } = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
     public ObservableCollection<string> AvailableThemes { get; } = [];
     public ObservableCollection<string> AvailableLanguages { get; } = [];
@@ -97,31 +97,6 @@ public partial class MainWindowViewModel
             return;
 
         PersistSettings();
-        ApplyMelonLoaderConsoleSetting();
-    }
-
-    /// <summary>
-    /// Called when a game folder with MelonLoader is opened. If the game's Loader.cfg already says whether the console
-    /// is hidden, that choice is kept and shown in Settings instead of being overwritten with the manager's default;
-    /// the manager only writes Loader.cfg when it has no such setting or when the user changes the option.
-    /// </summary>
-    private void SyncMelonLoaderConsoleSetting()
-    {
-        if (!IsMelonLoaderValid)
-            return;
-
-        if (MelonLoaderConfig.ReadConsoleHidden(GamePath) is { } existing)
-        {
-            if (existing != HideMelonLoaderConsole)
-            {
-                _loadingSettings = true;
-                HideMelonLoaderConsole = existing;
-                _loadingSettings = false;
-                PersistSettings();
-            }
-            return;
-        }
-
         ApplyMelonLoaderConsoleSetting();
     }
 
