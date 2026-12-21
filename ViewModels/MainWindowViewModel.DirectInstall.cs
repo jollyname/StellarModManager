@@ -36,7 +36,10 @@ public partial class MainWindowViewModel
             if (SetupRequired)
                 DirectInstallSetupStatus = LocalizationService.Instance["DirectInstallInvalidLink"];
             else
+            {
                 ReportError("DirectInstallInvalidLink");
+                AppLog.Write($"Invalid direct install link received: {url}", AppLogLevel.Error);
+            }
             return;
         }
 
