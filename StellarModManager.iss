@@ -4,9 +4,9 @@
 
 #define MyAppName "StellarModManager"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.1"
+  #define MyAppVersion "2.6.2"
 #endif
-#define MyAppPublisher "Krunk"
+#define MyAppPublisher "jollyname"
 #ifndef MyAppURL
   #define MyAppURL "https://github.com/jollyname/StellarModManager"
 #endif
