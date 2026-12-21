@@ -45,7 +45,7 @@ public partial class MainWindowViewModel
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or
                                        System.Text.Json.JsonException or FormatException or ArgumentException or NotSupportedException)
         {
-            AppLog.Write($"App update check failed: {ex.Message}");
+            AppLog.Write($"App update check failed: {ex.Message}", AppLogLevel.Error);
             return;
         }
 
@@ -102,9 +102,9 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             // Without this the panel will stay in its downloading state, unable to be closed
-            AppLog.Write($"App update download failed: {ex}");
             IsDownloadingUpdate = false;
             ReportError("StatusAppUpdateFailed", ex.Message);
+            AppLog.Write($"App update download failed: {ex}", AppLogLevel.Error);
             return;
         }
 
