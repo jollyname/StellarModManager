@@ -62,8 +62,14 @@ public static class GameLaunchService
 
     internal static string? GetSteamLaunchOptions(FileInfo game) =>
         OperatingSystem.IsMacOS() && SteamInfoService.GetAppId(game.Directory) is not null
-            ? "WINEDLLOVERRIDES=\"version=n,b\" %command%"
+            ? FormatWineOverride()
             : null;
+
+    internal static string FormatWineOverride()
+    {
+        var name = Path.GetFileNameWithoutExtension(MelonLoaderDetector.ProxyFile!).ToLowerInvariant();
+        return $"WINEDLLOVERRIDES=\"{name}=n,b\" %command%";
+    }
 
     private static async Task<bool> RequestSteamLaunch(uint appId)
     {

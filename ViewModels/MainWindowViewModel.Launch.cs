@@ -78,6 +78,16 @@ public partial class MainWindowViewModel
         if (GameLocatorService.FindExecutable(GamePath) is not { } game)
         {
             ReportError("StatusGameNotFound");
+            AppLog.Write($"Could not launch the game: executable not found at {GamePath}", AppLogLevel.Error);
+            return;
+        }
+
+        // Launching without MelonLoader would start the game unmodded without saying so
+        if (RefreshMelonLoaderStatus() == MelonLoaderStatus.NotInstalled)
+        {
+            SetupRequired = true;
+            ReportError("StatusMelonLoaderLost");
+            AppLog.Write("MelonLoader is not installed.", AppLogLevel.Error);
             return;
         }
 
@@ -89,6 +99,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             ReportError("StatusLaunchFailed", ex.Message);
+            AppLog.Write($"Could not launch the game: {ex.Message}", AppLogLevel.Error);
         }
     }
 
@@ -108,6 +119,7 @@ public partial class MainWindowViewModel
             if (GameLocatorService.FindExecutable(GamePath) is not { } game || !GameProcessIdentity.Matches(process, game))
             {
                 ReportError("StatusGameProcessUnverified");
+                AppLog.Write("Game process verification failed.", AppLogLevel.Error);
                 return;
             }
 
@@ -116,6 +128,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             ReportError("StatusStopFailed", ex.Message);
+            AppLog.Write($"Could not stop the game: {ex.Message}", AppLogLevel.Error);
         }
     }
 

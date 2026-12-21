@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -43,6 +43,15 @@ public class MelonLoaderInstaller
             progress?.Report("Downloading MelonLoader...");
             await DownloadFileAsync(downloadUrl, tempZip);
 
+            // Check for old MelonLoader proxies and remove them if they exist
+            progress?.Report("Deleting old MelonLoader proxies...");
+            foreach (string proxy in MelonLoaderDetector.ProxyNames)
+            {
+                var proxyPath = Path.Combine(gamePath, proxy);
+                if (File.Exists(proxyPath))
+                    File.Delete(proxyPath);
+            }
+
             progress?.Report("Installing MelonLoader into game folder...");
             ZipFile.ExtractToDirectory(tempZip, gamePath, overwriteFiles: true);
 
@@ -62,7 +71,7 @@ public class MelonLoaderInstaller
         if (!Directory.Exists(gamePath))
             return null;
 
-        // Check for the "<ProductName>_Data" folder to find the game executable.
+        // Search for the game executable
         foreach (var exe in Directory.GetFiles(gamePath, "*.exe"))
         {
             string nameWithoutExtension = Path.GetFileNameWithoutExtension(exe);
