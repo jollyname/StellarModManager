@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -48,6 +48,7 @@ public partial class MainWindowViewModel
             AppLog.Write($"App update check failed: {ex.Message}");
             return;
         }
+
         if (update is null) return;
 
         AvailableUpdate = update;
@@ -90,7 +91,6 @@ public partial class MainWindowViewModel
             return;
         }
 
-
         IsDownloadingUpdate = true;
         DownloadProgress = 0;
 
@@ -101,7 +101,7 @@ public partial class MainWindowViewModel
         }
         catch (Exception ex)
         {
-            // Without this the panel stayed in its downloading state and could not be closed.
+            // Without this the panel will stay in its downloading state, unable to be closed
             AppLog.Write($"App update download failed: {ex}");
             IsDownloadingUpdate = false;
             ReportError("StatusAppUpdateFailed", ex.Message);
