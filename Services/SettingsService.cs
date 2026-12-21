@@ -1,5 +1,4 @@
-﻿using StellarModManager.Models;
-using System;
+using StellarModManager.Models;
 using System.IO;
 using System.Text.Json;
 
@@ -7,63 +6,35 @@ namespace StellarModManager.Services;
 
 public class SettingsService
 {
-    private readonly string _gameProfilePath;
-    private readonly string _appSettingsPath;
-
-    public SettingsService() : this(AppPaths.GameProfilePath, AppPaths.AppSettingsPath) { }
-
-    internal SettingsService(string gameProfilePath, string appSettingsPath)
+    public void SaveGameProfile(GameProfile profile)
     {
-        _gameProfilePath = gameProfilePath;
-        _appSettingsPath = appSettingsPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.GameProfilePath)!);
+        string json = JsonSerializer.Serialize(profile);
+        File.WriteAllText(AppPaths.GameProfilePath, json);
     }
-
-    public void SaveGameProfile(GameProfile profile) => Save(_gameProfilePath, profile);
 
     public GameProfile? LoadGameProfile()
     {
-        var profile = Load<GameProfile>(_gameProfilePath);
-        return string.IsNullOrWhiteSpace(profile?.GamePath) ? null : profile;
+        if (!File.Exists(AppPaths.GameProfilePath))
+            return null;
+
+        string json = File.ReadAllText(AppPaths.GameProfilePath);
+        return JsonSerializer.Deserialize<GameProfile>(json);
     }
 
-    public void SaveAppSettings(AppSettings settings) => Save(_appSettingsPath, settings);
-
-    public AppSettings LoadAppSettings() =>
-        Load<AppSettings>(_appSettingsPath) ?? new AppSettings { Theme = "Purple", CompactModList = true };
-
-    private static void Save<T>(string path, T value)
+    public void SaveAppSettings(AppSettings settings)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        ProfileFiles.WriteJson(path, value);
+        Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.GameProfilePath)!);
+        string json = JsonSerializer.Serialize(settings);
+        File.WriteAllText(AppPaths.AppSettingsPath, json);
     }
 
-    /// <summary>
-    /// Reads a settings file. A damaged file is kept beside the original as .corrupt and defaults are used, instead
-    /// of the app failing to start.
-    /// </summary>
-    private static T? Load<T>(string path) where T : class
+    public AppSettings LoadAppSettings()
     {
-        if (!File.Exists(path))
-            return null;
+        if (!File.Exists(AppPaths.AppSettingsPath))
+            return new AppSettings { Theme = "Purple", CompactModList = true };
 
-        try
-        {
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(path));
-        }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException)
-        {
-            AppLog.Write($"Settings file {path} could not be read ({ex.Message}); using defaults.");
-            try
-            {
-                File.Copy(path, path + ".corrupt", overwrite: true);
-            }
-            catch (Exception copyFailure) when (copyFailure is IOException or UnauthorizedAccessException) { }
-            return null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            AppLog.Write($"Settings file {path} could not be opened ({ex.Message}); using defaults.");
-            return null;
-        }
+        string json = File.ReadAllText(AppPaths.AppSettingsPath);
+        return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
     }
 }
