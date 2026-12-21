@@ -62,6 +62,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             ReportError("StatusProfileOpenFailed", ex.Message);
+            AppLog.Write($"Could not open profiles: {ex.Message}", AppLogLevel.Error);
         }
     }
 
@@ -185,6 +186,7 @@ public partial class MainWindowViewModel
             if (missing.Count > 0)
             {
                 ReportError("StatusDependencyNotInList", mod.Name, string.Join(", ", missing.Select(DisplayNameFor)));
+                AppLog.Write($"Missing dependencies for {mod.Name}: {string.Join(", ", missing.Select(DisplayNameFor))}", AppLogLevel.Error);
                 return;
             }
 
@@ -199,14 +201,21 @@ public partial class MainWindowViewModel
 
             await DeployModsAsync(dependencies.Cast<OnlineModInfo>().Append(mod));
             if (dependencies.Count == 0)
+            {
                 ReportSuccess("StatusInstalled", mod.Name);
+                AppLog.Write($"Installed mod: {mod.Name}", AppLogLevel.Info);
+            }
             else
+            {
                 ReportSuccess("StatusInstalledWithDependencies", mod.Name, names);
+                AppLog.Write($"Installed mod: {mod.Name} with dependencies: {names}", AppLogLevel.Info);
+            }
         }
         catch (ExternalModReplacementCancelledException) { }
         catch (Exception ex)
         {
             ReportError("StatusInstallFailed", ex.Message);
+            AppLog.Write($"Failed to install mod: {mod.Name} - {ex.Message}", AppLogLevel.Error);
         }
         finally
         {
@@ -364,10 +373,12 @@ public partial class MainWindowViewModel
             var active = ActiveProfile!.Id;
             ShowProfileState(await Task.Run(() => store.ChangeInstalledMods(active, [], Guid.Parse(mod.Id))));
             ReportSuccess("StatusRemoved", mod.Name);
+            AppLog.Write($"Removed mod: {mod.Name}", AppLogLevel.Info);
         }
         catch (Exception ex)
         {
             ReportError("StatusRemoveFailed", ex.Message);
+            AppLog.Write($"Failed to remove mod: {mod.Name} - {ex.Message}", AppLogLevel.Error);
         }
         finally
         {
@@ -403,6 +414,7 @@ public partial class MainWindowViewModel
             if (await _repositoryService.GetSubmissionAsync(Guid.Parse(mod.Id)) is not { } online)
             {
                 ReportError("StatusNotInRepository");
+                AppLog.Write($"Could not update mod: {mod.Name} - not found in repository.", AppLogLevel.Error);
                 return;
             }
 
@@ -411,6 +423,7 @@ public partial class MainWindowViewModel
             {
                 RefreshUpdateStatuses();
                 ReportSuccess("StatusNoStableUpdate", mod.Name);
+                AppLog.Write($"Could not update mod: {mod.Name} - no newer stable update available.", AppLogLevel.Warning);
                 return;
             }
 
@@ -420,17 +433,20 @@ public partial class MainWindowViewModel
             if (missing.Count > 0)
             {
                 ReportError("StatusDependencyNotInList", mod.Name, string.Join(", ", missing.Select(DisplayNameFor)));
+                AppLog.Write($"Missing dependencies for {mod.Name}: {string.Join(", ", missing.Select(DisplayNameFor))}", AppLogLevel.Error);
                 return;
             }
 
             var progress = new Progress<double>(pct => mod.UpdateProgress = pct);
             await DeployModsAsync(dependencies.Cast<OnlineModInfo>().Append(online), progress);
             ReportSuccess("StatusUpdated", mod.Name, release.Version);
+            AppLog.Write($"Updated mod: {mod.Name} to version {release.Version}", AppLogLevel.Info);
         }
         catch (ExternalModReplacementCancelledException) { }
         catch (Exception ex)
         {
             ReportError("StatusUpdateFailed", ex.Message);
+            AppLog.Write($"Failed to update mod: {mod.Name} - {ex.Message}", AppLogLevel.Error);
         }
         finally
         {

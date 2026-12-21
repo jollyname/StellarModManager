@@ -63,6 +63,7 @@ public partial class MainWindowViewModel
         {
             ClearGameProfiles();
             ReportError("StatusProfileOpenFailed", ex.Message);
+            AppLog.Write($"Could not open game profiles: {ex.Message}", AppLogLevel.Error);
         }
     }
 
@@ -205,8 +206,8 @@ public partial class MainWindowViewModel
 
                 if (missing.Count > 0)
                 {
-                    ReportError("StatusProfileMissingPackages", string.Join(", ", missing.Distinct()
-                        .Select(DisplayNameFor)));
+                    ReportError("StatusProfileMissingPackages", string.Join(", ", missing.Distinct().Select(DisplayNameFor)));
+                    AppLog.Write($"Could not switch profile: missing packages {string.Join(", ", missing.Distinct())}", AppLogLevel.Error);
                     return false;
                 }
                 foreach (var mod in wanted.Values)
@@ -215,6 +216,7 @@ public partial class MainWindowViewModel
             var state = await Task.Run(() => store.Switch(active, target, clone, deleteActive, staged, pending, CheckGameStopped));
             ShowProfileState(state);
             ReportSuccess("StatusProfileSwitched", ActiveProfileName);
+            AppLog.Write($"Switched to profile: {ActiveProfileName}", AppLogLevel.Info);
             return true;
 
             void CheckGameStopped()
@@ -229,6 +231,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             ReportError("StatusProfileSwitchFailed", ex.Message);
+            AppLog.Write($"Could not switch profile: {ex.Message}", AppLogLevel.Error);
             return false;
         }
         finally
@@ -282,6 +285,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             ReportError(errorKey, ex.Message);
+            AppLog.Write($"Could not edit profiles: {errorKey} - {ex.Message}", AppLogLevel.Error);
         }
         finally
         {
@@ -333,10 +337,12 @@ public partial class MainWindowViewModel
             await archive.CopyToAsync(stream);
             await stream.FlushAsync();
             ReportSuccess("StatusProfileExported", profile.Name);
+            AppLog.Write($"Exported profile: {profile.Name}", AppLogLevel.Info);
         }
         catch (Exception ex)
         {
             ReportError("StatusProfileExportFailed", ex.Message);
+            AppLog.Write($"Could not export profile: {ex.Message}", AppLogLevel.Error);
         }
         finally
         {
@@ -398,6 +404,7 @@ public partial class MainWindowViewModel
             if (missing.Count > 0)
             {
                 ReportError("StatusProfileImportMissingReleases", string.Join(", ", missing));
+                AppLog.Write($"Could not import profile: missing releases {string.Join(", ", missing)}", AppLogLevel.Error);
                 return;
             }
 
@@ -409,10 +416,12 @@ public partial class MainWindowViewModel
             var state = await Task.Run(() => store.ImportPack(active, pack, externalRoot, staged));
             ShowProfileState(state);
             ReportSuccess("StatusProfileImported", pack.Name);
+            AppLog.Write($"Imported profile: {pack.Name}", AppLogLevel.Info);
         }
         catch (Exception ex)
         {
             ReportError("StatusProfileImportFailed", ex.Message);
+            AppLog.Write($"Could not import profile: {ex.Message}", AppLogLevel.Error);
         }
         finally
         {
