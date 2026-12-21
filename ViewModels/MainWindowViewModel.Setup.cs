@@ -1,15 +1,20 @@
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Input.Platform;
-using Avalonia.Platform.Storage;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using StellarModManager.Models;
-using StellarModManager.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using HarfBuzzSharp;
+
+using StellarModManager.Models;
+using StellarModManager.Services;
 
 namespace StellarModManager.ViewModels;
 
@@ -72,12 +77,15 @@ public partial class MainWindowViewModel
         {
             IsMelonLoaderValid = false;
             MelonLoaderStatusText = LocalizationService.Instance[GameLocatorService.IsSupportedPlatform ? "StatusGameNotFound" : "StatusUnsupportedGameBuild"];
+            AppLog.Write($"MelonLoader detection: {MelonLoaderStatus.NotInstalled}", AppLogLevel.Info);
             return MelonLoaderStatus.NotInstalled;
         }
 
         var status = new MelonLoaderDetector().CheckInstallation(GamePath);
         IsMelonLoaderValid = status == MelonLoaderStatus.Installed;
         MelonLoaderStatusText = LocalizationService.Instance[IsMelonLoaderValid ? "MelonLoaderInstalledStatus" : "MelonLoaderMissingStatus"];
+
+        AppLog.Write($"MelonLoader detection: {status}", AppLogLevel.Info);
         return status;
     }
 
@@ -90,10 +98,12 @@ public partial class MainWindowViewModel
         {
             await clipboard.SetTextAsync(options);
             ReportSuccess("StatusSteamLaunchOptionsCopied");
+            AppLog.Write($"Copied Steam launch options to clipboard: {options}", AppLogLevel.Info);
         }
         catch (Exception ex)
         {
             ReportError("StatusSteamLaunchOptionsCopyFailed", ex.Message);
+            AppLog.Write($"Could not copy Steam launch options to clipboard: {ex.Message}", AppLogLevel.Error);
         }
     }
 
