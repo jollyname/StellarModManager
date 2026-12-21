@@ -1,4 +1,4 @@
-﻿using Avalonia.Threading;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StellarModManager.Models;
@@ -85,8 +85,6 @@ public partial class MainWindowViewModel : ViewModelBase
         // Rebuild the dependency tooltips when the language changes
         LocalizationService.Instance.LanguageChanged += (_, _) =>
         {
-            UpdateMelonLoaderStatusText();
-            OnPropertyChanged(nameof(InstallMelonLoaderText));
             foreach (var mod in OnlineMods)
                 mod.RefreshLocalizedText();
             foreach (var installed in AvailableModUpdates)
@@ -111,7 +109,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (profile is not null && ResolveGameFolder(profile.GamePath))
         {
             SetupRequired = false;
-            SyncMelonLoaderConsoleSetting();
+            ApplyMelonLoaderConsoleSetting();
             OpenGameProfiles(profile.GamePath, profile.GamePath);
             _ = RefreshMods();
         }
