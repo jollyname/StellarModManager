@@ -19,7 +19,6 @@
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
-		<InternalsVisibleTo Include="StellarModManager.Tests" />
 		<AssemblyMetadata Include="StellarModsApiOrigin" Value="$(StellarModsApiOrigin)" />
 		<AssemblyMetadata Include="AppUpdateRepository" Value="$(AppUpdateRepository)" Condition="'$(AppUpdateRepository)' != ''" />
 	</ItemGroup>
