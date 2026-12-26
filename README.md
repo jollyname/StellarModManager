@@ -62,8 +62,7 @@ This project is open source, and the complete source code is available in this r
 
 ## Reporting Issues
 
-If you find a bug or have a suggestion, open an issue on GitHub. For MelonLoader problems, attach 
-`%LOCALAPPDATA%\StellarModManager\manager.log`.
+If you find a bug or have a suggestion, open an issue on GitHub. For MelonLoader problems, attach `%LOCALAPPDATA%\StellarModManager\manager.log`.
 
 ## License
 
