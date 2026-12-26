@@ -11,9 +11,7 @@ Stellar Mod Manager makes it easier to install, update, and manage mods for Stel
 your MelonLoader version, lists the mods already in `Mods` and `Plugins` as *External*, and keeps your
 `UserData\Loader.cfg` settings. Nothing is reinstalled.
 
-If the setup page says MelonLoader is incomplete or a file is missing, see
-[MelonLoader detection and troubleshooting](docs/MELONLOADER.md). In particular, Windows Security currently
-quarantines MelonLoader 0.7.4's `winhttp.dll`.
+If the setup page says MelonLoader is incomplete or a file is missing, Windows Security might have quarantined MelonLoader 0.7.4's `winhttp.dll`.
 
 ## Features
 
