@@ -1,13 +1,17 @@
-using Avalonia.Data.Converters;
-using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using StellarModManager.Models;
-using StellarModManager.Services;
 using System;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+
+using Avalonia.Data.Converters;
+using Avalonia.Threading;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using StellarModManager.Models;
+using StellarModManager.Services;
 
 namespace StellarModManager.ViewModels;
 
@@ -160,5 +164,22 @@ public partial class MainWindowViewModel
         {
             AvailableLanguages.Add(language);
         }
+    }
+
+    [RelayCommand]
+    public void OpenAppLogs()
+    {
+        string logsPath = AppPaths.LogPath;
+
+        if (!File.Exists(logsPath))
+        {
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = logsPath,
+            UseShellExecute = true
+        });
     }
 }

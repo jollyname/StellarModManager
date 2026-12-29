@@ -68,16 +68,23 @@
                 </StackPanel>
             </Border>
 
-            <!-- Version -->
+            <!-- Version and app logs -->
             <Border Classes="card">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="sectionTitle" FontWeight="Normal" VerticalAlignment="Center"
-                               Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[AppVersionLabel]}"/>
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                    <!-- Version -->
+                    <TextBlock Classes="secondary" VerticalAlignment="Center"
+                               Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[AppVersionLabel]}" 
+                               FontSize="12"/>
                     <TextBlock Grid.Column="1" Classes="secondary" VerticalAlignment="Center"
-                               Text="{Binding AppVersion}"/>
+                               Margin="6,0,0,0"
+                               Text="{Binding AppVersion}"
+                               FontSize="12"/>
+                    <!-- Open app logs -->
+                    <Button Grid.Column="3" Classes="subtle"
+                            Command="{Binding OpenAppLogs}"
+                            Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[OpenAppLogsLabel]}"/>
                 </Grid>
             </Border>
-
         </StackPanel>
     </ScrollViewer>
 </UserControl>

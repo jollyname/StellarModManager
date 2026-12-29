@@ -19,4 +19,7 @@ internal static class AppPaths
 
     internal static string ProfilesRoot { get; }
         = Path.Combine(UserDataDirectory, "Profiles");
+
+    internal static string LogPath { get; } 
+        = Path.Combine(UserDataDirectory, "manager.log");
 }

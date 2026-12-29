@@ -68,6 +68,7 @@
   "AutoCheckModUpdatesLabel": "Автоматически проверять обновления модов",
   "AutoCheckAppUpdatesLabel": "Автоматически проверять обновления приложения",
   "AppVersionLabel": "Версия",
+  "OpenAppLogsLabel": "Открыть журналы приложения",
   "WelcomeTitle": "Добро пожаловать в StellarModManager",
   "WelcomeDescription": "Выберите папку с вашей Unity-игрой, чтобы начать. Менеджер может автоматически установить MelonLoader или продолжить работу, если он уже установлен вручную.",
   "InstallMelonLoaderAuto": "Установить MelonLoader автоматически",
@@ -220,7 +221,7 @@
   "StatusProfileInvalid": "Недопустимый файл профиля.",
   "StatusModOperationBusy": "Дождитесь завершения текущей операции.",
   "StatusMelonLoaderLost": "MelonLoader больше не установлен в папке игры должным образом. На странице настройки показано, чего не хватает.",
-  
+
   "SteamSignIn": "Войти через Steam",
   "SteamSignOut": "Выйти",
   "SteamWaiting": "Завершите вход в браузере.",
