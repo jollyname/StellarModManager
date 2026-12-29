@@ -308,8 +308,15 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private async Task RequestRemoveMod(InstalledModInfo mod)
     {
-        if (mod.IsExternal || IsModOperationInProgress || IsConfirmRemoveOpen || IsConfirmDependenciesOpen)
+        if (IsModOperationInProgress || IsConfirmRemoveOpen || IsConfirmDependenciesOpen)
             return;
+
+        if (mod.IsExternal)
+        {
+            _modPendingRemoval = mod;
+            ShowRemoveConfirmation("DeleteExternalTitle", "DeleteExternalButton", "DeleteExternalMessage", mod.Name, mod.ExternalPath!);
+            return;
+        }
 
         var dependents = DependencyResolver.FindDependents(mod, InstalledMods);
         if (dependents.Count > 0)
@@ -364,6 +371,12 @@ public partial class MainWindowViewModel
 
     private async Task UninstallMod(InstalledModInfo mod)
     {
+        if (mod.IsExternal)
+        {
+            DeleteExternalMod(mod);
+            return;
+        }
+
         if (!TryBeginModOperation())
             return;
         mod.IsRemoving = true;
@@ -383,6 +396,29 @@ public partial class MainWindowViewModel
         finally
         {
             mod.IsRemoving = false;
+            IsModOperationInProgress = false;
+        }
+    }
+
+    private void DeleteExternalMod(InstalledModInfo mod)
+    {
+        if (!TryBeginModOperation())
+            return;
+        try
+        {
+            // Resolve also rejects symlinks and reparse points
+            File.Delete(ProfileFiles.Resolve(GamePath, mod.ExternalPath!));
+            ShowLibraryMods();
+            ReportSuccess("StatusRemoved", mod.Name);
+            AppLog.Write($"Deleted external mod: {mod.ExternalPath}", AppLogLevel.Info);
+        }
+        catch (Exception ex)
+        {
+            ReportError("StatusRemoveFailed", ex.Message);
+            AppLog.Write($"Failed to delete external mod: {mod.Name} - {ex.Message}", AppLogLevel.Error);
+        }
+        finally
+        {
             IsModOperationInProgress = false;
         }
     }

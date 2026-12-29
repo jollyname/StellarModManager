@@ -77,7 +77,7 @@ public partial class MainWindowViewModel
 
     public bool CanInstallSelected => SelectedMod != null && SelectedInstalledMod == null;
 
-    public bool IsSelectedInstalled => SelectedInstalledMod is { IsExternal: false };
+    public bool IsSelectedInstalled => SelectedInstalledMod != null;
 
     partial void OnBrowseSelectionChanged(OnlineModInfo? value) => ShowDetails();
 
